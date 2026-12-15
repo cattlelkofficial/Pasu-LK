@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pasu_mobile/app.dart';
 import 'package:pasu_mobile/config/app_config.dart';
 import 'package:pasu_mobile/config/sri_lanka_constants.dart';
+import 'package:pasu_mobile/models/cattle_filter.dart';
 import 'package:pasu_mobile/models/cattle_listing.dart';
 import 'package:pasu_mobile/models/supabase_health_status.dart';
 import 'package:pasu_mobile/models/user_profile.dart';
 import 'package:pasu_mobile/providers/connectivity_provider.dart';
 import 'package:pasu_mobile/providers/service_providers.dart';
+import 'package:pasu_mobile/repositories/cattle_repository.dart';
 import 'package:pasu_mobile/services/formatting_service.dart';
+import 'package:pasu_mobile/services/supabase_service.dart';
 import 'package:pasu_mobile/widgets/pasu_badge.dart';
 import 'package:pasu_mobile/widgets/pasu_button.dart';
 import 'package:pasu_mobile/widgets/pasu_state_views.dart';
@@ -23,7 +26,75 @@ class _FakeConnectivityNotifier extends ConnectivityNotifier {
   Future<SupabaseHealthStatus> build() async => status;
 }
 
+class _FakeCattleRepository extends CattleRepository {
+  _FakeCattleRepository(this.items)
+    : super(
+        SupabaseService(
+          config: const AppConfig(
+            supabaseUrl: '',
+            supabaseAnonKey: '',
+            appName: 'Pasu',
+          ),
+        ),
+      );
+
+  final List<CattleListing> items;
+
+  @override
+  Future<List<CattleListing>> fetchApprovedListings({
+    CattleFilter filter = const CattleFilter(),
+    int limit = 60,
+  }) async {
+    return filter.applyTo(items).take(limit).toList();
+  }
+}
+
 void main() {
+  const sampleListings = [
+    CattleListing(
+      id: '11111111-1111-1111-1111-111111111111',
+      sellerId: 'u1',
+      title: 'High-Yield Jersey Cow',
+      breed: 'Jersey Cross',
+      gender: 'Female',
+      estimatedAgeMonths: 48,
+      askingPriceLkr: 385000,
+      dailyYieldLiters: 15,
+      district: 'Kandy',
+      city: 'Gampola',
+      sellerName: 'Bandara Dairy Farm',
+      sellerVerified: true,
+    ),
+    CattleListing(
+      id: '22222222-2222-2222-2222-222222222222',
+      sellerId: 'u2',
+      title: 'Purebred Sahiwal Stud Bull',
+      breed: 'Sahiwal',
+      gender: 'Male',
+      estimatedAgeMonths: 36,
+      askingPriceLkr: 440000,
+      dailyYieldLiters: 0,
+      district: 'Kurunegala',
+      city: 'Kuliyapitiya',
+      sellerName: 'Wayamba Cattle Care',
+      sellerVerified: true,
+    ),
+    CattleListing(
+      id: '33333333-3333-3333-3333-333333333333',
+      sellerId: 'u3',
+      title: 'Hill Country Friesian Heifer',
+      breed: 'Friesian Cross',
+      gender: 'Female',
+      estimatedAgeMonths: 30,
+      askingPriceLkr: 410000,
+      dailyYieldLiters: 18,
+      district: 'Nuwara Eliya',
+      city: 'Hatton',
+      sellerName: 'Ambewela Pastures',
+      sellerVerified: true,
+    ),
+  ];
+
   group('AppConfig', () {
     test('detects placeholder vs valid HTTPS Supabase config', () {
       const empty = AppConfig(
@@ -132,84 +203,163 @@ void main() {
   });
 
   group('Reusable UI widgets & PasuApp navigation', () {
-    testWidgets('PasuApp renders foundation shell and switches tabs', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            appConfigProvider.overrideWithValue(
-              const AppConfig(
-                supabaseUrl: '',
-                supabaseAnonKey: '',
-                appName: 'Pasu',
-              ),
-            ),
-            connectivityProvider.overrideWith(
-              () => _FakeConnectivityNotifier(
-                SupabaseHealthStatus(
-                  isConfigured: false,
-                  host: 'Not configured',
-                  isReachable: false,
-                  hasActiveSession: false,
-                  checkedAt: DateTime(2026, 11, 27),
+    testWidgets(
+      'PasuApp renders bottom dock with elevated List Cattle action and Saved inside Profile',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appConfigProvider.overrideWithValue(
+                const AppConfig(
+                  supabaseUrl: '',
+                  supabaseAnonKey: '',
+                  appName: 'Pasu',
                 ),
               ),
-            ),
-          ],
-          child: const PasuApp(),
-        ),
-      );
+              connectivityProvider.overrideWith(
+                () => _FakeConnectivityNotifier(
+                  SupabaseHealthStatus(
+                    isConfigured: false,
+                    host: 'Not configured',
+                    isReachable: false,
+                    hasActiveSession: false,
+                    checkedAt: DateTime(2026, 11, 27),
+                  ),
+                ),
+              ),
+              cattleRepositoryProvider.overrideWithValue(
+                _FakeCattleRepository(sampleListings),
+              ),
+            ],
+            child: const PasuApp(),
+          ),
+        );
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      expect(find.text('Pasu'), findsOneWidget);
-      expect(find.text('Not configured'), findsWidgets);
+        expect(find.text('Pasu'), findsOneWidget);
+        expect(find.byTooltip('Switch theme (system)'), findsNothing);
+        expect(find.text('LKR 385,000'), findsWidgets);
 
-      await tester.scrollUntilVisible(
-        find.text('LKR 385,000').first,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('LKR 385,000'), findsWidgets);
+        // Verify interactive breed filter, search bar & quick-preview sheet on Home
+        await tester.tap(find.text('Sahiwal').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Purebred Sahiwal Stud Bull'), findsWidgets);
 
-      final navBar = find.byType(NavigationBar);
+        await tester.enterText(find.byType(TextField), 'Friesian');
+        await tester.pumpAndSettle();
+        expect(find.text('No matching cattle'), findsOneWidget);
 
-      await tester.tap(
-        find.descendant(of: navBar, matching: find.text('Explore')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Explore Livestock'), findsOneWidget);
+        await tester.tap(find.text('Reset filters'));
+        await tester.pumpAndSettle();
+        expect(find.text('High-Yield Jersey Cow'), findsWidgets);
 
-      await tester.tap(
-        find.descendant(of: navBar, matching: find.text('Saved')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Saved Cattle'), findsOneWidget);
+        await tester.tap(find.text('High-Yield Jersey Cow').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Livestock & Health Profile'), findsOneWidget);
 
-      await tester.tap(
-        find.descendant(of: navBar, matching: find.text('Messages')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Messages'), findsWidgets);
+        await tester.tapAt(const Offset(20, 20));
+        await tester.pumpAndSettle();
+        expect(find.text('Livestock & Health Profile'), findsNothing);
 
-      await tester.tap(
-        find.descendant(of: navBar, matching: find.text('Profile')),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.text('One Pasu account for buying & selling.'),
-        findsOneWidget,
-      );
+        await tester.scrollUntilVisible(
+          find.byTooltip('Verify connection'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Not configured'), findsWidgets);
+        expect(find.text('Marketplace sync offline'), findsOneWidget);
+        expect(find.textContaining('Supabase'), findsNothing);
+        expect(find.textContaining('supabase.co'), findsNothing);
 
-      await tester.tap(
-        find.descendant(of: navBar, matching: find.text('Home')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Switch theme (system)'));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Switch theme (light)'), findsOneWidget);
-    });
+        final navBar = find.byKey(const ValueKey('pasuBottomNavBar'));
+        expect(
+          find.descendant(of: navBar, matching: find.text('List Cattle')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.byIcon(Icons.add_rounded)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Saved')),
+          findsNothing,
+        );
+
+        final homeBottom = tester
+            .getBottomLeft(
+              find.descendant(of: navBar, matching: find.text('Home')),
+            )
+            .dy;
+        for (final label in ['Explore', 'List Cattle', 'Messages', 'Profile']) {
+          final dy = tester
+              .getBottomLeft(
+                find.descendant(of: navBar, matching: find.text(label)),
+              )
+              .dy;
+          expect((dy - homeBottom).abs(), lessThanOrEqualTo(0.5));
+        }
+
+        final listIconTop = tester
+            .getTopLeft(
+              find.descendant(
+                of: navBar,
+                matching: find.byIcon(Icons.add_rounded),
+              ),
+            )
+            .dy;
+        final homeIconTop = tester
+            .getTopLeft(
+              find.descendant(
+                of: navBar,
+                matching: find.byIcon(Icons.home_rounded),
+              ),
+            )
+            .dy;
+        expect(listIconTop, lessThan(homeIconTop));
+
+        await tester.tap(
+          find.descendant(of: navBar, matching: find.text('Explore')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('High-Yield Jersey Cow'), findsWidgets);
+
+        await tester.tap(
+          find.descendant(of: navBar, matching: find.text('Messages')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Messages'), findsWidgets);
+
+        await tester.tap(
+          find.descendant(of: navBar, matching: find.text('Profile')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('One Pasu account for buying & selling.'),
+          findsOneWidget,
+        );
+        expect(find.text('Appearance'), findsNothing);
+        expect(find.text('Saved Cattle'), findsOneWidget);
+
+        await tester.tap(find.text('Saved Cattle'));
+        await tester.pumpAndSettle();
+        expect(find.text('Sign in to view saved cattle'), findsOneWidget);
+
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.descendant(of: navBar, matching: find.text('Home')),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.descendant(of: navBar, matching: find.text('List Cattle')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Good to see you.'), findsOneWidget);
+      },
+    );
 
     testWidgets('Pasu state widgets and buttons render cleanly', (
       tester,

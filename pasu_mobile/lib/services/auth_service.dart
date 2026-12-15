@@ -247,6 +247,9 @@ class AuthService {
     if (message.toLowerCase().contains('user already registered')) {
       return 'An account with this email already exists. Try signing in instead.';
     }
-    return message;
+    return AppError.sanitizeUserFacingMessage(
+      message,
+      fallback: 'Authentication failed. Please try again.',
+    );
   }
 }

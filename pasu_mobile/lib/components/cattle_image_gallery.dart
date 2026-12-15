@@ -4,6 +4,8 @@ import '../models/cattle_listing.dart';
 import '../theme/pasu_colors.dart';
 import '../theme/pasu_spacing.dart';
 import '../theme/pasu_typography.dart';
+import '../widgets/pasu_motion.dart';
+import '../widgets/pasu_state_views.dart';
 
 /// Swipeable cattle photo gallery with animated page indicator and fullscreen viewer.
 class CattleImageGallery extends StatefulWidget {
@@ -39,10 +41,19 @@ class _CattleImageGalleryState extends State<CattleImageGallery> {
   void _openViewer() {
     if (!widget.enableFullscreen || widget.images.isEmpty) return;
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CattleFullscreenImageViewer(
+      PageRouteBuilder<void>(
+        transitionDuration: PasuMotion.normal,
+        reverseTransitionDuration: const Duration(milliseconds: 190),
+        pageBuilder: (_, _, _) => CattleFullscreenImageViewer(
           images: widget.images,
           initialIndex: _activeIndex,
+        ),
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: PasuMotion.standardCurve,
+          ),
+          child: child,
         ),
       ),
     );
@@ -55,9 +66,7 @@ class _CattleImageGalleryState extends State<CattleImageGallery> {
     if (widget.images.isEmpty) {
       return ClipRRect(
         borderRadius: widget.borderRadius,
-        child: Container(
-          height: widget.height,
-          width: double.infinity,
+        child: DecoratedBox(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -65,32 +74,45 @@ class _CattleImageGalleryState extends State<CattleImageGallery> {
               colors: [PasuColors.primarySoft, PasuColors.surfaceMuted],
             ),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: scheme.outlineVariant),
+          child: SizedBox(
+            height: widget.height,
+            width: double.infinity,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: scheme.outlineVariant),
+                    boxShadow: PasuShadows.soft,
+                  ),
+                  child: const Icon(
+                    Icons.pets_rounded,
+                    size: 30,
+                    color: PasuColors.primary,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.pets_rounded,
-                  size: 30,
-                  color: PasuColors.primary,
+                const SizedBox(height: PasuSpacing.sm),
+                Padding(
+                  padding: PasuSpacing.horizontalPadding,
+                  child: Text(
+                    widget.fallbackBreed?.isNotEmpty == true
+                        ? '${widget.fallbackBreed} livestock photo'
+                        : 'No cattle photograph attached yet',
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: PasuColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: PasuSpacing.sm),
-              Text(
-                widget.fallbackBreed?.isNotEmpty == true
-                    ? '${widget.fallbackBreed} livestock photo'
-                    : 'No cattle photograph attached yet',
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: PasuColors.textSecondary),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -115,58 +137,104 @@ class _CattleImageGalleryState extends State<CattleImageGallery> {
                   child: Image.network(
                     imageUrl,
                     fit: BoxFit.cover,
+                    cacheWidth: 1200,
+                    gaplessPlayback: true,
                     width: double.infinity,
                     height: widget.height,
                     loadingBuilder: (context, child, progress) {
                       if (progress == null) return child;
-                      return Container(
-                        color: scheme.surfaceContainer,
-                        alignment: Alignment.center,
-                        child: const CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                        ),
+                      return const PasuSkeletonBox(
+                        width: double.infinity,
+                        height: double.infinity,
+                        borderRadius: 0,
                       );
                     },
-                    errorBuilder: (context, error, stackTrace) => Container(
+                    errorBuilder: (context, error, stackTrace) => ColoredBox(
                       color: PasuColors.primarySoft,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.broken_image_outlined,
-                        size: 34,
-                        color: PasuColors.textSecondary,
+                      child: const Center(
+                        child: Icon(
+                          Icons.broken_image_outlined,
+                          size: 34,
+                          color: PasuColors.textSecondary,
+                        ),
                       ),
                     ),
                   ),
                 );
               },
             ),
-            if (widget.images.length > 1)
-              Positioned(
-                bottom: 12,
-                child: _GalleryDotsIndicator(
-                  count: widget.images.length,
-                  activeIndex: _activeIndex,
-                ),
-              ),
             Positioned(
-              right: 12,
-              bottom: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.56),
-                  borderRadius: BorderRadius.circular(PasuSpacing.radiusPill),
-                ),
-                child: Text(
-                  '${_activeIndex + 1} / ${widget.images.length}',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Colors.white,
-                    fontFamily: PasuTypography.displayFontFamily,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 68,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.36),
+                      ],
+                    ),
                   ),
                 ),
+              ),
+            ),
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 12,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (widget.images.length > 1) ...[
+                    const SizedBox(width: 56),
+                    Expanded(
+                      child: Center(
+                        child: _GalleryDotsIndicator(
+                          count: widget.images.length,
+                          activeIndex: _activeIndex,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ] else
+                    const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.54),
+                      borderRadius: BorderRadius.circular(
+                        PasuSpacing.radiusPill,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.photo_library_outlined,
+                          size: 13,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          '${_activeIndex + 1} / ${widget.images.length}',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontFamily: PasuTypography.displayFontFamily,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -195,14 +263,15 @@ class _GalleryDotsIndicator extends StatelessWidget {
         children: List.generate(count, (index) {
           final isActive = index == activeIndex;
           return AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+            duration: PasuMotion.fast,
+            curve: PasuMotion.standardCurve,
             margin: const EdgeInsets.symmetric(horizontal: 3),
             width: isActive ? 18 : 6,
             height: 6,
             decoration: BoxDecoration(
               color: isActive
-                  ? PasuColors.accent
-                  : Colors.white.withValues(alpha: 0.55),
+                  ? PasuColors.surface
+                  : Colors.white.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(PasuSpacing.radiusPill),
             ),
           );

@@ -20,6 +20,7 @@ class AppRoutes {
   // Seller dashboard & management flows
   static const String sellerDashboard = '/seller';
   static const String createListing = '/seller/create';
+  static const String editListing = '/seller/edit/:id';
   static const String sellerEnquiries = '/seller/enquiries';
 
   // Authentication flows
@@ -40,11 +41,15 @@ class AppRoutes {
   static const String notifications = '/notifications';
 
   static String listingDetailPath(String id) => '/cattle/$id';
+  static String editListingPath(String id) => '/seller/edit/$id';
   static String conversationPath(String id) => '/messages/$id';
 }
 
 class AppRouteNames {
   const AppRouteNames._();
+
+  static const String splash = 'splash';
+  static const String welcome = 'welcome';
 
   static const String home = 'home';
   static const String explore = 'explore';
@@ -55,6 +60,7 @@ class AppRouteNames {
   static const String search = 'search';
   static const String sellerDashboard = 'sellerDashboard';
   static const String createListing = 'createListing';
+  static const String editListing = 'editListing';
   static const String sellerEnquiries = 'sellerEnquiries';
 
   static const String login = 'login';

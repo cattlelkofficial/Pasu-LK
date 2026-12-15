@@ -262,7 +262,7 @@ export async function getUnreadCount(conversationId: string, userId: string) {
 }
 
 export async function blockConversation(conversationId: string) {
-  if (!supabase) throw new Error('Messaging is unavailable until Supabase is configured.')
+  if (!supabase) throw new Error('Messaging actions are unavailable in preview mode.')
   const { error } = await supabase.rpc('block_conversation', {
     target_conversation: conversationId,
   })
@@ -270,7 +270,7 @@ export async function blockConversation(conversationId: string) {
 }
 
 export async function reportConversation(conversationId: string, reason: string) {
-  if (!supabase) throw new Error('Messaging is unavailable until Supabase is configured.')
+  if (!supabase) throw new Error('Messaging actions are unavailable in preview mode.')
   const userId = await getCurrentUserId()
   if (!userId) throw new Error('You must be signed in to report a conversation.')
   const trimmed = reason.trim()
@@ -285,7 +285,7 @@ export async function reportConversation(conversationId: string, reason: string)
 }
 
 export async function handoverConversation(conversationId: string) {
-  if (!supabase) throw new Error('Messaging is unavailable until Supabase is configured.')
+  if (!supabase) throw new Error('Messaging actions are unavailable in preview mode.')
   const { error } = await supabase.rpc('handover_conversation', {
     target_conversation: conversationId,
   })
@@ -332,7 +332,7 @@ export async function getMyAiSettings(): Promise<AiReplySettings> {
 }
 
 export async function updateAiSettings(settings: AiReplySettings) {
-  if (!supabase) throw new Error('Messaging is unavailable until Supabase is configured.')
+  if (!supabase) throw new Error('Messaging actions are unavailable in preview mode.')
   const userId = await getCurrentUserId()
   if (!userId) throw new Error('You must be signed in to update AI settings.')
   const timeout = Math.min(86400, Math.max(60, Math.round(settings.ai_reply_timeout_seconds)))

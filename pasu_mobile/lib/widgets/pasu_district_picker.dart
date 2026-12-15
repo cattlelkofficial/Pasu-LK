@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../config/sri_lanka_constants.dart';
 import '../theme/pasu_spacing.dart';
+import 'pasu_overlays.dart';
 
-/// Material 3 searchable picker field that opens a modal bottom sheet.
+/// Material 3 searchable picker field that opens an animated modal bottom sheet.
 class PasuSearchablePickerField extends StatelessWidget {
   const PasuSearchablePickerField({
     super.key,
@@ -47,11 +48,8 @@ class PasuSearchablePickerField extends StatelessWidget {
   }
 
   Future<void> _openSheet(BuildContext context) async {
-    final chosen = await showModalBottomSheet<String>(
+    final chosen = await showPasuBottomSheet<String>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
       builder: (context) => _SearchablePickerSheet(
         title: 'Select $label',
         options: options,
@@ -87,6 +85,8 @@ class PasuSearchablePickerField extends StatelessWidget {
             ),
             child: Text(
               value.isEmpty ? hintText : value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 color: value.isEmpty
                     ? scheme.onSurfaceVariant
@@ -120,6 +120,7 @@ class _SearchablePickerSheetState extends State<_SearchablePickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final filtered = widget.options
         .where((opt) => opt.toLowerCase().contains(_query.trim().toLowerCase()))
         .toList();
@@ -151,24 +152,44 @@ class _SearchablePickerSheetState extends State<_SearchablePickerSheet> {
                     ? Center(
                         child: Text(
                           'No matching options',
-                          style: Theme.of(context).textTheme.bodyMedium,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                       )
                     : ListView.separated(
                         controller: scrollController,
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
                         itemCount: filtered.length,
                         separatorBuilder: (_, _) => const Divider(),
                         itemBuilder: (context, index) {
                           final option = filtered[index];
                           final selected = option == widget.selectedValue;
                           return ListTile(
-                            title: Text(option),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                PasuSpacing.radiusMd,
+                              ),
+                            ),
+                            selected: selected,
+                            selectedTileColor: scheme.primaryContainer
+                                .withValues(alpha: 0.55),
+                            title: Text(
+                              option,
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(
+                                    fontWeight: selected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: selected
+                                        ? scheme.primary
+                                        : scheme.onSurface,
+                                  ),
+                            ),
                             trailing: selected
                                 ? Icon(
                                     Icons.check_circle_rounded,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
+                                    color: scheme.primary,
                                   )
                                 : null,
                             onTap: () => Navigator.of(context).pop(option),

@@ -28,6 +28,11 @@ class CattleListingStatusBadge extends StatelessWidget {
         Icons.schedule_rounded,
       ),
       'draft' => ('Draft', PasuBadgeTone.neutral, Icons.edit_note_rounded),
+      'inactive' => (
+        'Hidden',
+        PasuBadgeTone.neutral,
+        Icons.visibility_off_outlined,
+      ),
       'sold' => ('Sold', PasuBadgeTone.primary, Icons.verified_outlined),
       'rejected' => (
         'Needs edits',

@@ -48,6 +48,7 @@ class PasuTextField extends StatelessWidget {
         labelText: label,
         hintText: hintText,
         helperText: helperText,
+        alignLabelWithHint: maxLines > 1,
         prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 20) : null,
         suffixIcon: suffixIcon,
       ),

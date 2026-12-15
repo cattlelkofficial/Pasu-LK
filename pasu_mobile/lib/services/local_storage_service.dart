@@ -15,6 +15,8 @@ class LocalStorageService {
 
   static const String _themeModeKey = 'pasu_theme_mode';
   static const String _lastDistrictKey = 'pasu_last_district';
+  static const String _recentSearchesKey = 'pasu_recent_searches';
+  static const String _onboardingCompletedKey = 'pasu_onboarding_completed';
 
   Future<void> initialize() async {
     _preferences ??= await SharedPreferences.getInstance();
@@ -71,6 +73,51 @@ class LocalStorageService {
     } else {
       await prefs.setString(_lastDistrictKey, district.trim());
     }
+  }
+
+  Future<List<String>> getRecentSearches() async {
+    final prefs = await _requirePrefs();
+    return List<String>.from(
+      prefs.getStringList(_recentSearchesKey) ?? const [],
+    );
+  }
+
+  Future<List<String>> addRecentSearch(String query) async {
+    final cleaned = query.trim();
+    final current = await getRecentSearches();
+    if (cleaned.isEmpty) return current;
+    final next = [
+      cleaned,
+      ...current.where((item) => item.toLowerCase() != cleaned.toLowerCase()),
+    ].take(10).toList();
+    final prefs = await _requirePrefs();
+    await prefs.setStringList(_recentSearchesKey, next);
+    return next;
+  }
+
+  Future<List<String>> removeRecentSearch(String query) async {
+    final current = await getRecentSearches();
+    final next = current
+        .where((item) => item.toLowerCase() != query.trim().toLowerCase())
+        .toList();
+    final prefs = await _requirePrefs();
+    await prefs.setStringList(_recentSearchesKey, next);
+    return next;
+  }
+
+  Future<void> clearRecentSearches() async {
+    final prefs = await _requirePrefs();
+    await prefs.remove(_recentSearchesKey);
+  }
+
+  Future<bool> hasCompletedOnboarding() async {
+    final prefs = await _requirePrefs();
+    return prefs.getBool(_onboardingCompletedKey) ?? false;
+  }
+
+  Future<void> setOnboardingCompleted(bool completed) async {
+    final prefs = await _requirePrefs();
+    await prefs.setBool(_onboardingCompletedKey, completed);
   }
 }
 

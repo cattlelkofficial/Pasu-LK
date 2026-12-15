@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/pasu_colors.dart';
 import '../theme/pasu_spacing.dart';
+import 'pasu_motion.dart';
 
-/// Restrained bordered surface card with optional brass top accent bar.
+/// Refined elevated surface card with crisp hairline border and subtle press feedback.
 class PasuCard extends StatelessWidget {
   const PasuCard({
     super.key,
@@ -15,6 +15,7 @@ class PasuCard extends StatelessWidget {
     this.backgroundColor,
     this.borderRadius = PasuSpacing.radiusLg,
     this.borderColor,
+    this.elevated = true,
   });
 
   final Widget child;
@@ -25,34 +26,44 @@ class PasuCard extends StatelessWidget {
   final Color? backgroundColor;
   final double borderRadius;
   final Color? borderColor;
+  final bool elevated;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final resolvedBorderColor =
-        borderColor ?? Theme.of(context).dividerTheme.color ?? scheme.outline;
-    final hasAccentBar = showAccentBar || showLimeAccent;
+        borderColor ??
+        Theme.of(context).dividerTheme.color ??
+        scheme.outlineVariant;
 
-    Widget content = Padding(padding: padding, child: child);
-    if (hasAccentBar) {
-      content = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(height: 3, color: PasuColors.accent),
-          content,
-        ],
-      );
-    }
+    final Widget content = Padding(padding: padding, child: child);
 
-    return Material(
-      color: backgroundColor ?? scheme.surface,
-      shape: RoundedRectangleBorder(
+    final Widget card = DecoratedBox(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
-        side: BorderSide(color: resolvedBorderColor),
+        boxShadow: elevated ? PasuShadows.card : null,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: onTap != null ? InkWell(onTap: onTap, child: content) : content,
+      child: Material(
+        color: backgroundColor ?? scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(borderRadius),
+          side: BorderSide(color: resolvedBorderColor),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: onTap != null
+            ? InkWell(
+                onTap: onTap,
+                splashColor: scheme.primary.withValues(alpha: 0.06),
+                highlightColor: scheme.primary.withValues(alpha: 0.03),
+                child: content,
+              )
+            : content,
+      ),
     );
+
+    if (onTap != null) {
+      return PasuPressable(pressedScale: 0.985, child: card);
+    }
+    return card;
   }
 }

@@ -29,7 +29,7 @@ class SupabaseService {
     final client = clientOrNull;
     if (client == null) {
       throw StateError(
-        _initializationError ?? 'Supabase is not configured. Provide SUPABASE_URL and SUPABASE_ANON_KEY.',
+        _initializationError ?? 'Pasu service is currently unavailable.',
       );
     }
     return client;
@@ -43,7 +43,7 @@ class SupabaseService {
     if (_clientOverride != null || _initialized) return;
 
     if (!isConfigured) {
-      _initializationError = 'Supabase credentials not supplied. Launch with --dart-define-from-file=../.env.local or --dart-define.';
+      _initializationError = 'Pasu service is currently unavailable.';
       return;
     }
 

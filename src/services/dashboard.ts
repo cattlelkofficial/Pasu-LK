@@ -221,7 +221,7 @@ export async function createListingOffer(
   askingPrice: number,
   offeredPrice: number,
 ) {
-  if (!supabase) throw new Error('Offers require a connected Supabase project.')
+  if (!supabase) throw new Error('Offers require an active marketplace session.')
   const userId = await requireUserId()
   if (!userId) throw new Error('You must be signed in to submit an offer.')
   if (userId === sellerId) throw new Error('You cannot submit an offer on your own listing.')
@@ -268,7 +268,7 @@ export async function getMyEnquiries() {
 }
 
 export async function createEnquiry(listingId: string, sellerId: string, message: string) {
-  if (!supabase) throw new Error('Enquiries require a connected Supabase project.')
+  if (!supabase) throw new Error('Enquiries require an active marketplace session.')
   const userId = await requireUserId()
   if (!userId) throw new Error('You must be signed in to send an enquiry.')
   const trimmed = message.trim()

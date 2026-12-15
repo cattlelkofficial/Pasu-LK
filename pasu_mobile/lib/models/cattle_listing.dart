@@ -83,6 +83,17 @@ class CattleListing {
   String? get primaryImageUrl =>
       images.isNotEmpty ? images.first.imageUrl : null;
 
+  bool get isApproved => listingStatus.toLowerCase() == 'approved';
+
+  bool get isRejected => listingStatus.toLowerCase() == 'rejected';
+
+  /// Matches `public.cow_listings` `"owners update listings"` RLS `USING` rule.
+  bool get canSellerEdit => const {
+    'draft',
+    'pending',
+    'rejected',
+  }.contains(listingStatus.toLowerCase());
+
   factory CattleListing.fromJson(Map<String, dynamic> json) {
     final rawImages =
         (json['cow_images'] as List<dynamic>? ?? [])
@@ -151,5 +162,106 @@ class CattleListing {
       return DateTime.tryParse(value);
     }
     return null;
+  }
+}
+
+/// Authorized seller contact returned by `public.seller_contact(target_listing)`.
+class SellerContact {
+  const SellerContact({required this.name, required this.phone});
+
+  final String name;
+  final String phone;
+}
+
+/// Validated input payload used when creating or editing `public.cow_listings`.
+class CattleListingInput {
+  const CattleListingInput({
+    required this.title,
+    required this.breed,
+    required this.gender,
+    required this.estimatedAgeMonths,
+    this.dateOfBirth,
+    required this.askingPriceLkr,
+    required this.dailyYieldLiters,
+    this.morningYieldLiters = 0,
+    this.eveningYieldLiters = 0,
+    required this.district,
+    required this.city,
+    required this.description,
+    required this.healthCondition,
+    required this.vaccinationStatus,
+    required this.pregnancyStatus,
+  });
+
+  final String title;
+  final String breed;
+  final String gender;
+  final int estimatedAgeMonths;
+  final DateTime? dateOfBirth;
+  final double askingPriceLkr;
+  final double dailyYieldLiters;
+  final double morningYieldLiters;
+  final double eveningYieldLiters;
+  final String district;
+  final String city;
+  final String description;
+  final String healthCondition;
+  final String vaccinationStatus;
+  final String pregnancyStatus;
+
+  /// Validates field constraints matching PostgreSQL `public.cow_listings` checks.
+  String? validate({required int totalPhotoCount, int maxPhotos = 6}) {
+    final trimmedTitle = title.trim();
+    if (trimmedTitle.length < 2 || trimmedTitle.length > 120) {
+      return 'Listing title must be between 2 and 120 characters.';
+    }
+    if (breed.trim().isEmpty) {
+      return 'Select or enter a cattle breed.';
+    }
+    if (gender != 'Female' && gender != 'Male') {
+      return 'Select Female or Male for gender.';
+    }
+    if (askingPriceLkr.isNaN ||
+        !askingPriceLkr.isFinite ||
+        askingPriceLkr <= 0) {
+      return 'Asking price must be greater than LKR 0.';
+    }
+    if (estimatedAgeMonths < 0 || estimatedAgeMonths > 360) {
+      return 'Age must be between 0 and 30 years.';
+    }
+    if (dailyYieldLiters.isNaN ||
+        !dailyYieldLiters.isFinite ||
+        dailyYieldLiters < 0 ||
+        morningYieldLiters < 0 ||
+        eveningYieldLiters < 0) {
+      return 'Milk yield values cannot be negative.';
+    }
+    if (district.trim().isEmpty || city.trim().isEmpty) {
+      return 'Select a district and enter the city or area.';
+    }
+    if (totalPhotoCount > maxPhotos) {
+      return 'You can attach up to $maxPhotos photos per listing.';
+    }
+    return null;
+  }
+
+  Map<String, dynamic> toDbFields() {
+    return {
+      'title': title.trim(),
+      'breed': breed.trim(),
+      'gender': gender,
+      'date_of_birth': dateOfBirth?.toIso8601String().split('T').first,
+      'estimated_age_months': estimatedAgeMonths,
+      'asking_price_lkr': askingPriceLkr,
+      'daily_yield_liters': dailyYieldLiters,
+      'morning_yield_liters': morningYieldLiters,
+      'evening_yield_liters': eveningYieldLiters,
+      'district': district.trim(),
+      'city': city.trim(),
+      'description': description.trim(),
+      'health_condition': healthCondition,
+      'vaccination_status': vaccinationStatus,
+      'pregnancy_status': pregnancyStatus,
+    };
   }
 }

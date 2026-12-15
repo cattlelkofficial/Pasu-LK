@@ -71,7 +71,7 @@ export type AuditLogRow = {
 }
 
 async function assertAdmin() {
-  if (!supabase) throw new Error('Supabase is required for administrator access.')
+  if (!supabase) throw new Error('Administrator access is unavailable in preview mode.')
   const { data: user, error: userError } = await supabase.auth.getUser()
   if (userError || !user.user) throw userError || new Error('Your session has expired.')
   const { data: profile, error } = await supabase

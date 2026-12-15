@@ -421,12 +421,105 @@ export async function updateOwnListingStatus(
     payload.verification_status = 'pending'
     payload.rejection_reason = null
   }
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('cow_listings')
     .update(payload)
     .eq('id', listingId)
     .eq('seller_id', userData.user.id)
+    .select('id')
+    .maybeSingle()
   if (error) throw error
+  if (!data?.id) {
+    throw new Error('Listing not found or you do not have permission to update it.')
+  }
+}
+
+export type ListingRemovalOutcome = 'deleted' | 'deactivated'
+
+export function extractOwnedListingStoragePath(
+  imageUrl: string,
+  userId: string,
+  listingId: string,
+): string | null {
+  const marker = '/cattle-images/'
+  const markerIndex = imageUrl.indexOf(marker)
+  if (markerIndex === -1) return null
+  const rawPath = imageUrl.slice(markerIndex + marker.length).split('?')[0]
+  if (!rawPath) return null
+  const decoded = decodeURIComponent(rawPath)
+  const expectedPrefix = `${userId}/${listingId}/`
+  return decoded.startsWith(expectedPrefix) ? decoded : null
+}
+
+/**
+ * Permanently removes a seller-owned listing and its scoped photos, falling back
+ * to hiding it (`inactive`) when dependent buyer/order history prevents deletion.
+ */
+export async function removeOwnListing(listingId: string): Promise<ListingRemovalOutcome> {
+  if (!supabase) {
+    const existing = JSON.parse(localStorage.getItem(LOCAL_LISTINGS_KEY) || '[]') as Record<
+      string,
+      unknown
+    >[]
+    const next = existing.filter(item => item.id !== listingId)
+    if (next.length === existing.length) {
+      throw new Error('Listing not found or you do not have permission to remove it.')
+    }
+    localStorage.setItem(LOCAL_LISTINGS_KEY, JSON.stringify(next))
+    return 'deleted'
+  }
+
+  const { data: userData, error: userError } = await supabase.auth.getUser()
+  if (userError || !userData.user) throw userError || new Error('You must be signed in.')
+  const userId = userData.user.id
+
+  const { data: ownedListing, error: fetchError } = await supabase
+    .from('cow_listings')
+    .select('id,cow_images(image_url)')
+    .eq('id', listingId)
+    .eq('seller_id', userId)
+    .maybeSingle()
+
+  if (fetchError) throw fetchError
+  if (!ownedListing) {
+    throw new Error('Listing not found or you do not have permission to remove it.')
+  }
+
+  const storagePaths = ((ownedListing.cow_images as { image_url: string }[] | null) || [])
+    .map(image => extractOwnedListingStoragePath(image.image_url, userId, listingId))
+    .filter((path): path is string => Boolean(path))
+
+  const { data: deletedRow, error: deleteError } = await supabase
+    .from('cow_listings')
+    .delete()
+    .eq('id', listingId)
+    .eq('seller_id', userId)
+    .select('id')
+    .maybeSingle()
+
+  if (!deleteError && deletedRow?.id) {
+    if (storagePaths.length > 0) {
+      await supabase.storage
+        .from('cattle-images')
+        .remove(storagePaths)
+        .catch(() => undefined)
+    }
+    return 'deleted'
+  }
+
+  const { data: hiddenRow, error: hideError } = await supabase
+    .from('cow_listings')
+    .update({ listing_status: 'inactive' })
+    .eq('id', listingId)
+    .eq('seller_id', userId)
+    .select('id')
+    .maybeSingle()
+
+  if (hideError) throw hideError
+  if (!hiddenRow?.id) {
+    throw new Error('Unable to remove this listing right now. Please try again.')
+  }
+  return 'deactivated'
 }
 
 export async function getSavedListingIds(): Promise<string[]> {

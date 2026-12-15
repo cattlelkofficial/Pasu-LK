@@ -6,12 +6,14 @@ import '../theme/pasu_colors.dart';
 import '../theme/pasu_spacing.dart';
 import '../theme/pasu_typography.dart';
 import '../widgets/pasu_card.dart';
+import '../widgets/pasu_motion.dart';
+import '../widgets/pasu_state_views.dart';
 import 'cattle_status_badge.dart';
 
 enum CattleCardLayout { grid, horizontal }
 
-/// Reusable livestock marketplace card adapting MarketKy's clean card rhythm
-/// strictly for cattle domain metrics (breed, age, gender, yield, LKR, location).
+/// Reusable livestock marketplace card with refined elevation, clean hierarchy,
+/// tactile press animation, and animated bookmark transitions.
 class CattleListingCard extends StatelessWidget {
   const CattleListingCard({
     super.key,
@@ -85,14 +87,18 @@ class _GridCattleCard extends StatelessWidget {
               imageUrl: listing.primaryImageUrl,
               breed: listing.breed,
               listingStatus: listing.listingStatus,
-              sellerVerified: listing.sellerVerified,
               showStatusBadge: showStatusBadge,
               isSaved: isSaved,
               onToggleSave: onToggleSave,
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(PasuSpacing.sm),
+            padding: const EdgeInsets.fromLTRB(
+              PasuSpacing.sm,
+              PasuSpacing.sm,
+              PasuSpacing.sm,
+              PasuSpacing.sm + 2,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -100,8 +106,10 @@ class _GridCattleCard extends StatelessWidget {
                   listing.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(fontFamily: PasuTypography.displayFontFamily),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontFamily: PasuTypography.displayFontFamily,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -111,42 +119,56 @@ class _GridCattleCard extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
-                const SizedBox(height: PasuSpacing.xs),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        FormattingService.formatLkr(listing.askingPriceLkr),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: PasuTypography.priceStyle(context, fontSize: 15),
-                      ),
-                    ),
-                    if (listing.dailyYieldLiters > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: PasuColors.accentSoft,
-                          borderRadius: BorderRadius.circular(
-                            PasuSpacing.radiusPill,
+                const SizedBox(height: PasuSpacing.xs + 2),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 24),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          FormattingService.formatLkr(listing.askingPriceLkr),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: PasuTypography.priceStyle(
+                            context,
+                            fontSize: 15,
                           ),
                         ),
-                        child: Text(
-                          FormattingService.formatMilkYield(
-                            listing.dailyYieldLiters,
-                          ),
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: const Color(0xFF6B4B19),
-                                fontSize: 10.5,
+                        if (listing.dailyYieldLiters > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: PasuColors.primarySoft,
+                              borderRadius: BorderRadius.circular(
+                                PasuSpacing.radiusPill,
                               ),
-                        ),
-                      ),
-                  ],
+                              border: Border.all(
+                                color: PasuColors.successBorder,
+                              ),
+                            ),
+                            child: Text(
+                              FormattingService.formatMilkYield(
+                                listing.dailyYieldLiters,
+                              ),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: PasuColors.primary,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: PasuSpacing.xs),
                 Row(
@@ -154,7 +176,7 @@ class _GridCattleCard extends StatelessWidget {
                     Icon(
                       Icons.location_on_outlined,
                       size: 14,
-                      color: scheme.onSurfaceVariant,
+                      color: scheme.secondary,
                     ),
                     const SizedBox(width: 3),
                     Expanded(
@@ -203,39 +225,40 @@ class _HorizontalCattleCard extends StatelessWidget {
       padding: const EdgeInsets.all(PasuSpacing.sm),
       onTap: onTap,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
             width: 112,
-            height: 112,
+            height: showStatusBadge ? 124 : 112,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(PasuSpacing.radiusMd),
               child: _CattlePhotoHeader(
                 imageUrl: listing.primaryImageUrl,
                 breed: listing.breed,
                 listingStatus: listing.listingStatus,
-                sellerVerified: listing.sellerVerified,
                 showStatusBadge: false,
                 isSaved: isSaved,
                 onToggleSave: onToggleSave,
               ),
             ),
           ),
-          const SizedBox(width: PasuSpacing.sm),
+          const SizedBox(width: PasuSpacing.sm + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (showStatusBadge) ...[
                   CattleListingStatusBadge(status: listing.listingStatus),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
                 ],
                 Text(
                   listing.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(fontFamily: PasuTypography.displayFontFamily),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontFamily: PasuTypography.displayFontFamily,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -244,18 +267,18 @@ class _HorizontalCattleCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 7),
                 Text(
                   FormattingService.formatLkr(listing.askingPriceLkr),
                   style: PasuTypography.priceStyle(context, fontSize: 16),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 7),
                 Row(
                   children: [
                     Icon(
                       Icons.location_on_outlined,
                       size: 14,
-                      color: scheme.onSurfaceVariant,
+                      color: scheme.secondary,
                     ),
                     const SizedBox(width: 3),
                     Expanded(
@@ -266,14 +289,33 @@ class _HorizontalCattleCard extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
-                    if (listing.dailyYieldLiters > 0)
-                      Text(
-                        FormattingService.formatMilkYield(
-                          listing.dailyYieldLiters,
+                    if (listing.dailyYieldLiters > 0) ...[
+                      const SizedBox(width: PasuSpacing.xs),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
                         ),
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(color: scheme.secondary),
+                        decoration: BoxDecoration(
+                          color: PasuColors.primarySoft,
+                          borderRadius: BorderRadius.circular(
+                            PasuSpacing.radiusPill,
+                          ),
+                          border: Border.all(color: PasuColors.successBorder),
+                        ),
+                        child: Text(
+                          FormattingService.formatMilkYield(
+                            listing.dailyYieldLiters,
+                          ),
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: PasuColors.primary,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
                       ),
+                    ],
                   ],
                 ),
               ],
@@ -290,7 +332,6 @@ class _CattlePhotoHeader extends StatelessWidget {
     required this.imageUrl,
     required this.breed,
     required this.listingStatus,
-    required this.sellerVerified,
     required this.showStatusBadge,
     required this.isSaved,
     this.onToggleSave,
@@ -299,15 +340,12 @@ class _CattlePhotoHeader extends StatelessWidget {
   final String? imageUrl;
   final String breed;
   final String listingStatus;
-  final bool sellerVerified;
   final bool showStatusBadge;
   final bool isSaved;
   final VoidCallback? onToggleSave;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -315,75 +353,103 @@ class _CattlePhotoHeader extends StatelessWidget {
           Image.network(
             imageUrl!,
             fit: BoxFit.cover,
+            cacheWidth: 800,
+            gaplessPlayback: true,
             loadingBuilder: (context, child, progress) {
               if (progress == null) return child;
-              return Container(color: scheme.surfaceContainer);
+              return const PasuSkeletonBox(
+                width: double.infinity,
+                height: double.infinity,
+                borderRadius: 0,
+              );
             },
             errorBuilder: (context, error, stackTrace) =>
                 _PhotoPlaceholder(breed: breed),
           )
         else
           _PhotoPlaceholder(breed: breed),
-        if (showStatusBadge)
+        if (imageUrl != null && imageUrl!.isNotEmpty)
           Positioned(
-            top: 8,
-            left: 8,
-            child: CattleListingStatusBadge(status: listingStatus),
-          )
-        else if (sellerVerified)
-          Positioned(
-            top: 8,
-            left: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: PasuColors.primary.withValues(alpha: 0.9),
-                borderRadius: BorderRadius.circular(PasuSpacing.radiusPill),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.verified_rounded,
-                    size: 12,
-                    color: PasuColors.accent,
-                  ),
-                  SizedBox(width: 4),
-                  Text(
-                    'Verified',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        if (onToggleSave != null)
-          Positioned(
-            top: 8,
-            right: 8,
-            child: Material(
-              color: Colors.white.withValues(alpha: 0.92),
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onToggleSave,
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Icon(
-                    isSaved
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
-                    size: 18,
-                    color: isSaved
-                        ? PasuColors.primary
-                        : PasuColors.textPrimary,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 44,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.16),
+                    ],
                   ),
                 ),
               ),
+            ),
+          ),
+        if (showStatusBadge || onToggleSave != null)
+          Positioned(
+            top: 8,
+            left: 8,
+            right: 8,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (showStatusBadge)
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: CattleListingStatusBadge(status: listingStatus),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                if (showStatusBadge && onToggleSave != null)
+                  const SizedBox(width: 6),
+                if (onToggleSave != null)
+                  Semantics(
+                    button: true,
+                    toggled: isSaved,
+                    label: isSaved ? 'Remove bookmark' : 'Save listing',
+                    child: PasuPressable(
+                      pressedScale: 0.9,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: PasuShadows.soft,
+                        ),
+                        child: Material(
+                          color: Colors.white.withValues(alpha: 0.94),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: onToggleSave,
+                            child: Padding(
+                              padding: const EdgeInsets.all(6.5),
+                              child: AnimatedSwitcher(
+                                duration: PasuMotion.fast,
+                                transitionBuilder: (child, anim) =>
+                                    ScaleTransition(scale: anim, child: child),
+                                child: Icon(
+                                  isSaved
+                                      ? Icons.bookmark_rounded
+                                      : Icons.bookmark_border_rounded,
+                                  key: ValueKey(isSaved),
+                                  size: 18,
+                                  color: isSaved
+                                      ? PasuColors.primary
+                                      : PasuColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
       ],
@@ -398,7 +464,7 @@ class _PhotoPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return DecoratedBox(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -410,8 +476,20 @@ class _PhotoPlaceholder extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.pets_rounded, size: 28, color: PasuColors.primary),
-            const SizedBox(height: 4),
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: PasuColors.surface.withValues(alpha: 0.8),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.pets_rounded,
+                size: 22,
+                color: PasuColors.primary,
+              ),
+            ),
+            const SizedBox(height: 6),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(

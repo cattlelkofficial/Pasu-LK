@@ -3,19 +3,31 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/auth_session_state.dart';
+import '../models/chat_models.dart';
 import '../providers/auth_provider.dart';
 import '../screens/auth/forgot_password_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/auth/reset_password_screen.dart';
-import '../screens/foundation_home_screen.dart';
-import '../screens/placeholder_destination_screen.dart';
+import '../screens/home/home_screen.dart';
+import '../screens/marketplace/explore_screen.dart';
+import '../screens/marketplace/listing_detail_screen.dart';
+import '../screens/marketplace/search_screen.dart';
+import '../screens/messages/conversation_screen.dart';
+import '../screens/messages/messages_screen.dart';
+import '../screens/notifications/notifications_screen.dart';
+import '../screens/onboarding/welcome_screen.dart';
 import '../screens/profile/account_settings_screen.dart';
 import '../screens/profile/edit_profile_screen.dart';
 import '../screens/profile/farming_profile_screen.dart';
 import '../screens/profile/profile_screen.dart';
+import '../screens/saved/saved_screen.dart';
+import '../screens/seller/create_edit_listing_screen.dart';
+import '../screens/seller/seller_enquiries_screen.dart';
+import '../screens/seller/seller_hub_screen.dart';
 import '../theme/pasu_spacing.dart';
 import '../widgets/pasu_app_bar.dart';
+import '../widgets/pasu_overlays.dart';
 import '../widgets/pasu_scaffold_shell.dart';
 import '../widgets/pasu_state_views.dart';
 import 'app_routes.dart';
@@ -27,10 +39,14 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(
 const Set<String> _protectedPaths = {
   AppRoutes.editProfile,
   AppRoutes.farmingProfile,
-  AppRoutes.accountSettings,
   AppRoutes.createListing,
   AppRoutes.sellerEnquiries,
 };
+
+bool _isProtectedLocation(String location) =>
+    _protectedPaths.contains(location) ||
+    location.startsWith('${AppRoutes.sellerDashboard}/edit/') ||
+    location.startsWith('${AppRoutes.messages}/');
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshListenable = ref.watch(authRouterListenableProvider);
@@ -42,23 +58,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final authState = ref.read(authProvider);
       final location = state.uri.path;
+      final isAuthCallback =
+          location == AppRoutes.authCallback || state.uri.scheme == 'pasu';
 
       if (authState.status == AuthStatus.passwordRecovery &&
           location != AppRoutes.resetPassword) {
         return AppRoutes.resetPassword;
       }
 
-      if (location == AppRoutes.authCallback || state.uri.scheme == 'pasu') {
+      if (authState.status == AuthStatus.initializing) {
+        if (isAuthCallback) {
+          return location == AppRoutes.authCallback
+              ? null
+              : AppRoutes.authCallback;
+        }
+        if (_isProtectedLocation(location)) {
+          return AppRoutes.home;
+        }
+        return null;
+      }
+
+      if (isAuthCallback) {
         return authState.isPasswordRecovery
             ? AppRoutes.resetPassword
             : (authState.isAuthenticated ? AppRoutes.profile : AppRoutes.login);
       }
 
-      if (authState.status == AuthStatus.initializing) {
-        return null;
-      }
-
-      if (_protectedPaths.contains(location) && !authState.isAuthenticated) {
+      if (_isProtectedLocation(location) && !authState.isAuthenticated) {
         return Uri(
           path: AppRoutes.login,
           queryParameters: {'from': location},
@@ -87,7 +113,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.home,
                 name: AppRouteNames.home,
-                builder: (context, state) => const FoundationHomeScreen(),
+                builder: (context, state) => const HomeScreen(),
               ),
             ],
           ),
@@ -96,37 +122,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.explore,
                 name: AppRouteNames.explore,
-                builder: (context, state) => const PlaceholderDestinationScreen(
-                  title: 'Explore Livestock',
-                  subtitle: 'Verified dairy & breeding cattle',
-                  phaseLabel: 'Stage C',
-                  icon: Icons.explore_outlined,
-                  plannedCapabilities: [
-                    'Browse approved listings from all 25 Sri Lankan districts',
-                    'Filter by breed, price (LKR), age, gender, and daily milk yield',
-                    'Sort by newest arrivals, yield potential, and price range',
-                    'Inspect health, vaccination, and vet verification records',
-                  ],
-                ),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.saved,
-                name: AppRouteNames.saved,
-                builder: (context, state) => const PlaceholderDestinationScreen(
-                  title: 'Saved Cattle',
-                  subtitle: 'Shortlisted livestock listings',
-                  phaseLabel: 'Stage C',
-                  icon: Icons.bookmark_border_rounded,
-                  plannedCapabilities: [
-                    'Bookmark dairy and breeding cattle synced to public.favourites',
-                    'Compare milk yield, location, and asking LKR across saved herd picks',
-                    'Jump straight to listing details or seller chat',
-                  ],
-                ),
+                builder: (context, state) => const ExploreScreen(),
               ),
             ],
           ),
@@ -135,18 +131,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.messages,
                 name: AppRouteNames.messages,
-                builder: (context, state) => const PlaceholderDestinationScreen(
-                  title: 'Messages',
-                  subtitle: 'Buyer & seller conversations',
-                  phaseLabel: 'Stage E',
-                  icon: Icons.chat_bubble_outline_rounded,
-                  plannedCapabilities: [
-                    'Real-time private buyer-seller conversations via Supabase Realtime',
-                    'Read receipts, online presence, and attachment sharing',
-                    'In-app message notifications and conversation moderation',
-                    'Configurable AI-assisted automatic replies when offline',
-                  ],
-                ),
+                builder: (context, state) => const MessagesScreen(),
               ),
             ],
           ),
@@ -162,6 +147,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
+        path: AppRoutes.saved,
+        name: AppRouteNames.saved,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const SavedScreen(),
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.browse,
         redirect: (context, state) => AppRoutes.explore,
       ),
@@ -169,179 +163,179 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.search,
         name: AppRouteNames.search,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const PlaceholderDestinationScreen(
-          title: 'Search & Filters',
-          subtitle: 'Find cattle across Sri Lanka',
-          phaseLabel: 'Stage C',
-          icon: Icons.search_rounded,
-          showBrandMark: false,
-          plannedCapabilities: [
-            'Keyword search and recent local search history',
-            '25-district picker, cattle breed chips, gender, and age range',
-            'LKR budget ceiling and minimum daily milk yield filtering',
-          ],
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          fromBottom: true,
+          child: const SearchScreen(),
         ),
       ),
       GoRoute(
         path: AppRoutes.sellerDashboard,
         name: AppRouteNames.sellerDashboard,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => Consumer(
-          builder: (context, ref, _) {
-            final authState = ref.watch(authProvider);
-            final profile = authState.profile;
-            final needsAuth = !authState.isAuthenticated;
-            final needsFarmingSetup =
-                authState.isAuthenticated && !(profile?.isSellerReady ?? false);
-
-            return PlaceholderDestinationScreen(
-              title: 'Seller Hub',
-              subtitle: 'Manage listings, enquiries & sales',
-              phaseLabel: 'Stage D',
-              icon: Icons.storefront_outlined,
-              showBrandMark: false,
-              primaryActionLabel: needsAuth
-                  ? 'Sign in to continue'
-                  : needsFarmingSetup
-                  ? 'Complete farming profile'
-                  : null,
-              primaryActionRoute: needsAuth
-                  ? AppRoutes.login
-                  : needsFarmingSetup
-                  ? AppRoutes.farmingProfile
-                  : null,
-              plannedCapabilities: const [
-                'Review active, pending approval, draft, and rejected listings',
-                'Create new cattle listings with Supabase cattle-images uploads',
-                'Respond to buyer enquiries and track transaction offers',
-              ],
-            );
-          },
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const SellerHubScreen(),
         ),
       ),
       GoRoute(
         path: AppRoutes.createListing,
         name: AppRouteNames.createListing,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const PlaceholderDestinationScreen(
-          title: 'Create Cattle Listing',
-          subtitle: 'Publish livestock for buyers',
-          phaseLabel: 'Stage D',
-          icon: Icons.add_a_photo_outlined,
-          showBrandMark: false,
-          plannedCapabilities: [
-            'Upload multi-angle cattle photographs to Supabase cattle-images',
-            'Record breed, gender, age, daily milk yield, and LKR asking price',
-            'Specify vaccination, health condition, and veterinary inspection info',
-          ],
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          fromBottom: true,
+          child: const CreateEditListingScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.editListing,
+        name: AppRouteNames.editListing,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          fromBottom: true,
+          child: CreateEditListingScreen(listingId: state.pathParameters['id']),
         ),
       ),
       GoRoute(
         path: AppRoutes.sellerEnquiries,
         name: AppRouteNames.sellerEnquiries,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const PlaceholderDestinationScreen(
-          title: 'Enquiries',
-          subtitle: 'Buyer questions & farm visit requests',
-          phaseLabel: 'Stage D',
-          icon: Icons.question_answer_outlined,
-          showBrandMark: false,
-          plannedCapabilities: [
-            'View open, replied, and closed enquiries from public.enquiries',
-            'Open linked conversation threads or mark enquiries resolved',
-          ],
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const SellerEnquiriesScreen(),
         ),
       ),
       GoRoute(
         path: AppRoutes.login,
         name: AppRouteNames.login,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => LoginScreen(
-          initialEmail: state.uri.queryParameters['email'],
-          noticeMessage: state.uri.queryParameters['notice'],
-          redirectTo: state.uri.queryParameters['from'],
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          fromBottom: true,
+          child: LoginScreen(
+            initialEmail: state.uri.queryParameters['email'],
+            noticeMessage: state.uri.queryParameters['notice'],
+            redirectTo: state.uri.queryParameters['from'],
+          ),
         ),
       ),
       GoRoute(
         path: AppRoutes.register,
         name: AppRouteNames.register,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            RegisterScreen(redirectTo: state.uri.queryParameters['from']),
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: RegisterScreen(redirectTo: state.uri.queryParameters['from']),
+        ),
       ),
       GoRoute(
         path: AppRoutes.forgotPassword,
         name: AppRouteNames.forgotPassword,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const ForgotPasswordScreen(),
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const ForgotPasswordScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.resetPassword,
         name: AppRouteNames.resetPassword,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const ResetPasswordScreen(),
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const ResetPasswordScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.editProfile,
         name: AppRouteNames.editProfile,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const EditProfileScreen(),
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const EditProfileScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.farmingProfile,
         name: AppRouteNames.farmingProfile,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const FarmingProfileScreen(),
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const FarmingProfileScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.accountSettings,
         name: AppRouteNames.accountSettings,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const AccountSettingsScreen(),
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const AccountSettingsScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.authCallback,
         name: AppRouteNames.authCallback,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const Scaffold(
-          body: PasuLoadingView(message: 'Completing authentication...'),
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const Scaffold(
+            body: PasuLoadingView(message: 'Completing authentication...'),
+          ),
         ),
       ),
       GoRoute(
         path: AppRoutes.listingDetail,
         name: AppRouteNames.listingDetail,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'unknown';
-          return PlaceholderDestinationScreen(
-            title: 'Cattle Listing',
-            subtitle: 'ID: $id',
-            phaseLabel: 'Stage D',
-            icon: Icons.pets_outlined,
-            showBrandMark: false,
-            plannedCapabilities: const [
-              'Photo carousel with fullscreen inspection from cow_images',
-              'Breed, age, AM/PM & daily yield, health & vaccination records',
-              'Verified seller profile, bookmark sync, enquiry & direct chat CTA',
-            ],
-          );
-        },
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: CattleListingDetailScreen(
+            listingId: state.pathParameters['id'] ?? '',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.conversation,
+        name: AppRouteNames.conversation,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: ConversationScreen(
+            conversationId: state.pathParameters['id'] ?? '',
+            initialConversation: state.extra is ChatConversation
+                ? state.extra as ChatConversation
+                : null,
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.notifications,
         name: AppRouteNames.notifications,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const PlaceholderDestinationScreen(
-          title: 'Notifications',
-          subtitle: 'Marketplace alerts & messages',
-          phaseLabel: 'Stage E',
-          icon: Icons.notifications_none_rounded,
-          showBrandMark: false,
-          plannedCapabilities: [
-            'Listing approval updates, buyer enquiries, and new messages',
-            'AI offline reply summaries awaiting seller review',
-            'Mark individual or all notifications as read',
-          ],
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const NotificationsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.splash,
+        name: AppRouteNames.splash,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const SplashScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.welcome,
+        name: AppRouteNames.welcome,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => buildPasuTransitionPage(
+          key: state.pageKey,
+          child: const WelcomeScreen(),
         ),
       ),
     ],

@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowUpRight,
+  Bookmark,
   Check,
   ClipboardCheck,
+  EyeOff,
   FilePlus2,
-  Heart,
   Leaf,
+  MapPin,
   Pencil,
   Search,
   ShieldCheck,
@@ -23,6 +25,7 @@ import {
 } from '@/data'
 import { useSavedListings } from '@/hooks/useSavedListings'
 import { notify } from '@/lib/notify'
+import { formatUserError } from '@/lib/utils'
 import {
   deleteAdminListing,
   getAdminListings,
@@ -31,7 +34,7 @@ import {
 } from '@/services/admin'
 import { searchApprovedCattle } from '@/services/cattle'
 import { getMyListings, getSavedListings, type ListingRow } from '@/services/dashboard'
-import { updateOwnListingStatus } from '@/services/marketplace'
+import { removeOwnListing, updateOwnListingStatus } from '@/services/marketplace'
 import { ReasonDialog } from '@/components/ReasonDialog'
 import {
   DashboardEmpty,
@@ -77,6 +80,7 @@ const LISTING_STATUS_TABS = [
   ['approved', 'Approved'],
   ['pending', 'Pending'],
   ['draft', 'Draft'],
+  ['inactive', 'Hidden'],
   ['rejected', 'Rejected'],
   ['sold', 'Sold'],
 ] as const
@@ -120,7 +124,7 @@ export function Listings({
       })
       .catch(reason => {
         if (active) {
-          setError(reason instanceof Error ? reason.message : 'Listings could not be loaded.')
+          setError(formatUserError(reason, 'Listings could not be loaded.'))
         }
       })
     return () => {
@@ -158,10 +162,11 @@ export function Listings({
         ),
       )
       notify('Listing updated', label, 'success')
+      onDataChanged?.()
     } catch (issue) {
       notify(
         'Update failed',
-        issue instanceof Error ? issue.message : 'Listing status could not be changed.',
+        formatUserError(issue, 'Listing status could not be changed.'),
         'destructive',
       )
     } finally {
@@ -193,7 +198,7 @@ export function Listings({
     } catch (issue) {
       notify(
         'Decision not saved',
-        issue instanceof Error ? issue.message : 'Unable to review listing.',
+        formatUserError(issue, 'Unable to review listing.'),
         'destructive',
       )
     } finally {
@@ -201,19 +206,42 @@ export function Listings({
     }
   }
 
-  const handleAdminDelete = async () => {
+  const handleDelete = async () => {
     if (!deletingRow) return
-    setBusyId(deletingRow.id)
+    const target = deletingRow
+    setBusyId(target.id)
     try {
-      await deleteAdminListing(deletingRow.id)
-      setRows(prev => (prev || []).filter(row => row.id !== deletingRow.id))
-      notify('Listing deleted', deletingRow.title, 'default')
+      if (admin) {
+        await deleteAdminListing(target.id)
+        setRows(prev => (prev || []).filter(row => row.id !== target.id))
+        notify('Listing deleted', target.title, 'default')
+      } else {
+        const outcome = await removeOwnListing(target.id)
+        if (outcome === 'deleted') {
+          setRows(prev => (prev || []).filter(row => row.id !== target.id))
+          notify('Listing removed', target.title, 'default')
+        } else {
+          setRows(prev =>
+            (prev || []).map(row =>
+              row.id === target.id ? { ...row, listing_status: 'inactive' } : row,
+            ),
+          )
+          notify(
+            'Listing hidden',
+            'Because buyer activity or orders reference this listing, it has been hidden instead.',
+            'default',
+          )
+        }
+      }
       setDeletingRow(null)
       onDataChanged?.()
     } catch (issue) {
       notify(
-        'Delete failed',
-        issue instanceof Error ? issue.message : 'Listing could not be deleted.',
+        admin ? 'Delete failed' : 'Removal failed',
+        formatUserError(
+          issue,
+          admin ? 'Listing could not be deleted.' : 'Listing could not be removed.',
+        ),
         'destructive',
       )
     } finally {
@@ -261,9 +289,13 @@ export function Listings({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {deletingRow?.title}?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {admin ? `Delete ${deletingRow?.title}?` : `Remove ${deletingRow?.title}?`}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes the listing from Supabase. This action cannot be undone.
+              {admin
+                ? 'This permanently removes the listing from the marketplace. This action cannot be undone.'
+                : 'Permanently remove this listing and its photos. If buyer conversations or order records exist, the listing will be hidden instead.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -273,10 +305,10 @@ export function Listings({
               disabled={Boolean(busyId)}
               onClick={event => {
                 event.preventDefault()
-                void handleAdminDelete()
+                void handleDelete()
               }}
             >
-              {busyId ? 'Deleting…' : 'Delete listing'}
+              {busyId ? (admin ? 'Deleting…' : 'Removing…') : admin ? 'Delete listing' : 'Remove listing'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -345,7 +377,9 @@ export function Listings({
                   const image = [...(row.cow_images || [])].sort(
                     (a, b) => Number(b.is_primary) - Number(a.is_primary),
                   )[0]?.image_url
-                  const editable = ['draft', 'pending', 'rejected'].includes(row.listing_status)
+                  const editable = ['draft', 'pending', 'rejected', 'inactive'].includes(
+                    row.listing_status,
+                  )
                   return (
                     <TableRow key={row.id}>
                       <TableCell className="px-4 py-3.5">
@@ -403,7 +437,7 @@ export function Listings({
                               </Link>
                             </Button>
                           )}
-                          {!admin && ['draft', 'rejected'].includes(row.listing_status) && (
+                          {!admin && ['draft', 'rejected', 'inactive'].includes(row.listing_status) && (
                             <Button
                               variant="outline"
                               size="xs"
@@ -419,7 +453,7 @@ export function Listings({
                               Submit
                             </Button>
                           )}
-                          {!admin && row.listing_status === 'pending' && (
+                          {!admin && ['pending', 'inactive'].includes(row.listing_status) && (
                             <Button
                               variant="outline"
                               size="xs"
@@ -429,6 +463,23 @@ export function Listings({
                               }
                             >
                               To draft
+                            </Button>
+                          )}
+                          {!admin && row.listing_status === 'approved' && (
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              disabled={busyId === row.id}
+                              onClick={() =>
+                                handleSellerStatus(
+                                  row.id,
+                                  'inactive',
+                                  'Listing hidden from the marketplace.',
+                                )
+                              }
+                            >
+                              <EyeOff className="size-3.5" />
+                              Hide
                             </Button>
                           )}
                           {admin && row.listing_status === 'pending' && (
@@ -450,12 +501,12 @@ export function Listings({
                               </Button>
                             </>
                           )}
-                          {admin && (
+                          {row.listing_status !== 'sold' && (
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              aria-label={`Delete ${row.title}`}
-                              title="Delete listing"
+                              aria-label={`${admin ? 'Delete' : 'Remove'} ${row.title}`}
+                              title={admin ? 'Delete listing' : 'Remove listing'}
                               className="text-muted-foreground hover:text-destructive"
                               onClick={() => setDeletingRow(row)}
                             >
@@ -520,7 +571,7 @@ export function Approvals({
       })
       .catch(reason => {
         if (active) {
-          setError(reason instanceof Error ? reason.message : 'Approval queue could not be loaded.')
+          setError(formatUserError(reason, 'Approval queue could not be loaded.'))
         }
       })
       .finally(() => {
@@ -543,7 +594,7 @@ export function Approvals({
       )
       onDataChanged?.()
     } catch (issue) {
-      const message = issue instanceof Error ? issue.message : 'Listing decision could not be saved.'
+      const message = formatUserError(issue, 'Listing decision could not be saved.')
       setError(message)
       notify('Decision not saved', message, 'destructive')
     } finally {
@@ -567,10 +618,10 @@ export function Approvals({
           if (id) void decide(id, 'rejected', reason)
         }}
       />
-      <Alert className="mb-6 border-l-4 border-l-[#c8df71] bg-[#e9f0d7]">
-        <ClipboardCheck className="size-4 text-[#214535]" />
+      <Alert className="mb-6 border-l-4 border-l-[#27634A] bg-[#E7EFEA]">
+        <ClipboardCheck className="size-4 text-[#173F32]" />
         <AlertTitle>{rows.length} listings need your review</AlertTitle>
-        <AlertDescription className="text-[#516351]">
+        <AlertDescription className="text-[#718078]">
           Decisions are stored with administrator identity, timestamp, and reason.
         </AlertDescription>
       </Alert>
@@ -616,7 +667,7 @@ export function Approvals({
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <StatusBadge status="pending" label="Pending review" />
-                      <span className="text-[10px] font-bold tracking-[0.09em] text-[#c86d4d] uppercase">
+                      <span className="text-[10px] font-bold tracking-[0.09em] text-[#27634A] uppercase">
                         {row.district} · {row.city}
                       </span>
                     </div>
@@ -629,8 +680,7 @@ export function Approvals({
                       <p className="line-clamp-2 text-xs text-muted-foreground">{row.description}</p>
                     )}
                     <small className="block text-[11px] text-muted-foreground">
-                      {row.profiles?.full_name || 'Unknown seller'} ·{' '}
-                      {row.profiles?.is_verified ? 'Verified seller' : 'Seller not verified'}
+                      {row.profiles?.full_name || 'Pasu seller'}
                     </small>
                   </div>
                   <div className="flex flex-wrap gap-2 pt-2">
@@ -700,19 +750,19 @@ export function DashboardCattleCard({
         variant="secondary"
         size="icon-sm"
         className={`absolute top-2.5 right-2.5 rounded-full bg-white/95 shadow-sm hover:bg-white ${
-          saved ? 'text-[#c86d4d]' : 'text-[#214535]'
+          saved ? 'text-[#173F32]' : 'text-[#202923]'
         }`}
         onClick={async () => {
           const nextSaved = await toggleSaved(cow)
           if (!nextSaved && onUnsave) onUnsave(cow.id)
         }}
-        aria-label={saved ? 'Remove saved listing' : 'Save listing'}
+        aria-label={saved ? 'Remove bookmark' : 'Save listing'}
       >
-        <Heart className="size-4" fill={saved ? 'currentColor' : 'none'} />
+        <Bookmark className="size-4" fill={saved ? 'currentColor' : 'none'} />
       </Button>
       <CardContent className="space-y-1.5 p-4">
-        <span className="block text-[10px] font-bold tracking-[0.11em] text-[#c86d4d] uppercase">
-          {cow.district} · {cow.city}
+        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#27634A]">
+          <MapPin className="size-3" /> {cow.city}, {cow.district}
         </span>
         <h3 className="text-base font-semibold tracking-tight text-foreground">
           <Link to={`/cattle/${cow.id}`} className="hover:underline">
@@ -834,14 +884,14 @@ export function BrowseDashboard() {
 
       <div className="mb-6 flex flex-wrap gap-5 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <ShieldCheck className="size-4 text-[#c86d4d]" /> Approved listings only
+          <ShieldCheck className="size-4 text-[#27634A]" /> Approved listings only
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Store className="size-4 text-[#c86d4d]" />{' '}
+          <Store className="size-4 text-[#27634A]" />{' '}
           {loading ? 'Searching...' : `${results.length} available`}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <Heart className="size-4 text-[#c86d4d]" /> Save cattle to compare later
+          <Bookmark className="size-4 text-[#27634A]" /> Save cattle to compare later
         </span>
       </div>
 
@@ -956,7 +1006,7 @@ export function SavedDashboard() {
         </div>
       ) : (
         <DashboardEmpty
-          icon={Heart}
+          icon={Bookmark}
           title="Nothing saved yet"
           description="Save cattle while browsing to build your shortlist."
           action={

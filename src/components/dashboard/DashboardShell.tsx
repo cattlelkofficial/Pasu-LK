@@ -112,7 +112,7 @@ function NavItemsList({
                 <span>{item.label}</span>
               </SidebarMenuButton>
               {typeof badge === 'number' && badge > 0 && (
-                <SidebarMenuBadge className="bg-[#c8df71] text-[10px] font-bold text-[#17231d]">
+                <SidebarMenuBadge className="bg-[#E7EFEA] text-[10px] font-bold text-[#173F32]">
                   {badge}
                 </SidebarMenuBadge>
               )}
@@ -212,7 +212,7 @@ export function DashboardShell({
 
   return (
     <TooltipProvider delayDuration={150}>
-      <SidebarProvider className="bg-[#f3f1e9] text-foreground">
+      <SidebarProvider className="bg-[#F6F7F2] text-foreground">
         <Sidebar collapsible="icon" className="border-r-0">
           <SidebarHeader className="px-3 pt-5 pb-3">
             <SidebarMenu>
@@ -223,7 +223,7 @@ export function DashboardShell({
                   className="hover:bg-sidebar-accent/60 hover:text-white"
                 >
                   <Link to="/">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#c8df71] text-[#214535]">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-white/15 text-white">
                       <Leaf className="size-4" />
                     </span>
                     <div className="grid flex-1 text-left leading-tight">
@@ -296,7 +296,7 @@ export function DashboardShell({
           <SidebarRail />
         </Sidebar>
 
-        <SidebarInset className="min-w-0 bg-[#f3f1e9]">
+        <SidebarInset className="min-w-0 bg-[#F6F7F2]">
           <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 md:px-8">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <SidebarTrigger className="text-foreground" />
@@ -330,7 +330,7 @@ export function DashboardShell({
                   {unreadNotifications > 0 && (
                     <span
                       aria-label={`${unreadNotifications} unread notifications`}
-                      className="absolute top-1.5 right-1.5 size-2 rounded-full bg-[#c86d4d] ring-2 ring-background"
+                      className="absolute top-1.5 right-1.5 size-2 rounded-full bg-[#B43C25] ring-2 ring-background"
                     />
                   )}
                 </Button>
@@ -341,7 +341,7 @@ export function DashboardShell({
                     {unreadNotifications > 0 && (
                       <span
                         aria-label={`${unreadNotifications} unread notifications`}
-                        className="absolute top-1.5 right-1.5 size-2 rounded-full bg-[#c86d4d] ring-2 ring-background"
+                        className="absolute top-1.5 right-1.5 size-2 rounded-full bg-[#B43C25] ring-2 ring-background"
                       />
                     )}
                   </Link>
@@ -360,7 +360,7 @@ export function DashboardShell({
                       {account.profileImageUrl && (
                         <AvatarImage src={account.profileImageUrl} alt={account.name} />
                       )}
-                      <AvatarFallback className="bg-[#c8df71] text-xs font-bold text-[#214535]">
+                      <AvatarFallback className="bg-[#E7EFEA] text-xs font-bold text-[#173F32]">
                         {account.name.slice(0, 1).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
@@ -377,7 +377,7 @@ export function DashboardShell({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
-                  className="w-56 border border-border bg-white text-[#17231d] shadow-lg"
+                  className="w-56 border border-border bg-white text-[#202923] shadow-lg"
                 >
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-0.5">
@@ -417,26 +417,26 @@ export function DashboardShell({
             {account.isSuspended && (
               <Alert
                 variant="destructive"
-                className="mb-6 border-l-4 border-l-[#c86d4d] bg-[#f8ece6] text-[#8f351e]"
+                className="mb-6 border-l-4 border-l-[#B43C25] bg-[#F5E0D9] text-[#B43C25]"
               >
                 <ShieldAlert className="size-4" />
                 <AlertTitle>Your account is suspended</AlertTitle>
-                <AlertDescription className="text-[#8f351e]/90">
+                <AlertDescription className="text-[#B43C25]/90">
                   {account.suspensionReason ||
                     'You cannot publish new listings or submit offers while suspended.'}
                 </AlertDescription>
               </Alert>
             )}
             {!isAdmin && !isProfileComplete(account) && (
-              <Alert className="mb-7 border-l-4 border-l-[#c8df71] bg-[#e9f0d7] text-[#17231d]">
-                <CircleUserRound className="size-4 text-[#214535]" />
+              <Alert className="mb-7 border-l-4 border-l-[#27634A] bg-[#E7EFEA] text-[#202923]">
+                <CircleUserRound className="size-4 text-[#173F32]" />
                 <AlertTitle>Complete your profile to unlock selling</AlertTitle>
-                <AlertDescription className="space-y-2.5 text-[#516351]">
+                <AlertDescription className="space-y-2.5 text-[#718078]">
                   <span>
                     {completedFields}/5 required details complete. Add your district and city so
                     buyers can trust your listings.
                   </span>
-                  <Progress value={completedFields * 20} className="h-1.5 max-w-xs bg-[#d6e1be]" />
+                  <Progress value={completedFields * 20} className="h-1.5 max-w-xs bg-[#C2D7CA]" />
                 </AlertDescription>
                 <AlertAction className="top-1/2 -translate-y-1/2 hidden sm:block">
                   <Button asChild size="sm">
@@ -508,7 +508,7 @@ export function PageHeading({
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage className="font-semibold text-[#214535]">{current}</BreadcrumbPage>
+              <BreadcrumbPage className="font-semibold text-[#173F32]">{current}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>

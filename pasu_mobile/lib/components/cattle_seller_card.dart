@@ -2,11 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/pasu_colors.dart';
 import '../theme/pasu_spacing.dart';
-import '../widgets/pasu_badge.dart';
 import '../widgets/pasu_button.dart';
 import '../widgets/pasu_card.dart';
 
-/// Displays seller verification details and quick communication triggers.
+/// Displays seller contact details and quick communication triggers.
 class CattleSellerCard extends StatelessWidget {
   const CattleSellerCard({
     super.key,
@@ -46,9 +45,18 @@ class CattleSellerCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: PasuColors.primarySoft,
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: PasuColors.primarySoft,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: PasuColors.successBorder,
+                    width: 1.5,
+                  ),
+                ),
+                alignment: Alignment.center,
                 child: Text(
                   _initials,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -57,51 +65,57 @@ class CattleSellerCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: PasuSpacing.sm),
+              const SizedBox(width: PasuSpacing.sm + 2),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(
+                      sellerName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 3),
                     Row(
                       children: [
-                        Flexible(
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: scheme.secondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
                           child: Text(
-                            sellerName,
+                            locationLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant),
                           ),
                         ),
-                        if (isVerified) ...[
-                          const SizedBox(width: 6),
-                          const Icon(
-                            Icons.verified_rounded,
-                            size: 16,
-                            color: PasuColors.secondary,
-                          ),
-                        ],
                       ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      locationLabel,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ],
                 ),
               ),
-              if (isVerified)
-                const PasuBadge(
-                  label: 'Verified',
-                  tone: PasuBadgeTone.success,
-                  compact: true,
-                ),
             ],
           ),
           if (farmSummary != null && farmSummary!.isNotEmpty) ...[
             const SizedBox(height: PasuSpacing.sm),
-            Text(farmSummary!, style: Theme.of(context).textTheme.bodySmall),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(PasuSpacing.sm),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(PasuSpacing.radiusMd),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Text(
+                farmSummary!,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           ],
           if (onSendEnquiry != null || onMessageSeller != null) ...[
             const SizedBox(height: PasuSpacing.md),
@@ -109,10 +123,12 @@ class CattleSellerCard extends StatelessWidget {
               children: [
                 if (onSendEnquiry != null)
                   Expanded(
+                    flex: 2,
                     child: PasuButton(
                       label: 'Enquire',
                       icon: Icons.assignment_outlined,
                       variant: PasuButtonVariant.outlined,
+                      compact: true,
                       onPressed: onSendEnquiry,
                     ),
                   ),
@@ -120,9 +136,11 @@ class CattleSellerCard extends StatelessWidget {
                   const SizedBox(width: PasuSpacing.xs),
                 if (onMessageSeller != null)
                   Expanded(
+                    flex: 3,
                     child: PasuButton(
                       label: 'Message Seller',
                       icon: Icons.chat_bubble_outline_rounded,
+                      compact: true,
                       onPressed: onMessageSeller,
                     ),
                   ),

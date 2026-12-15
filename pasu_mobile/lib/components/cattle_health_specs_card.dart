@@ -14,6 +14,7 @@ class CattleHealthSpecsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final specs = <({String label, String value, IconData icon})>[
       (label: 'Breed', value: listing.breed, icon: Icons.pets_outlined),
       (label: 'Gender', value: listing.gender, icon: Icons.wc_rounded),
@@ -62,52 +63,83 @@ class CattleHealthSpecsCard extends StatelessWidget {
         listing.veterinaryInspectionStatus.toLowerCase() == 'completed';
 
     return PasuCard(
-      showAccentBar: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(PasuSpacing.radiusSm),
+                ),
+                child: Icon(
+                  Icons.fact_check_outlined,
+                  size: 18,
+                  color: scheme.primary,
+                ),
+              ),
+              const SizedBox(width: PasuSpacing.sm),
               Expanded(
                 child: Text(
                   'Livestock & Health Profile',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              PasuBadge(
-                label: 'Vet: ${listing.veterinaryInspectionStatus}',
-                tone: vetApproved
-                    ? PasuBadgeTone.success
-                    : PasuBadgeTone.accent,
-                icon: vetApproved
-                    ? Icons.verified_outlined
-                    : Icons.medical_information_outlined,
-                compact: true,
+              const SizedBox(width: PasuSpacing.xs),
+              Flexible(
+                flex: 0,
+                child: PasuBadge(
+                  label: 'Vet: ${listing.veterinaryInspectionStatus}',
+                  tone: vetApproved
+                      ? PasuBadgeTone.success
+                      : PasuBadgeTone.accent,
+                  icon: vetApproved
+                      ? Icons.verified_outlined
+                      : Icons.medical_information_outlined,
+                  compact: true,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: PasuSpacing.sm),
+          const SizedBox(height: PasuSpacing.sm + 2),
           const Divider(),
-          const SizedBox(height: PasuSpacing.sm),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final tileWidth = (constraints.maxWidth - PasuSpacing.sm) / 2;
-              return Wrap(
-                spacing: PasuSpacing.sm,
-                runSpacing: PasuSpacing.sm,
-                children: [
-                  for (final spec in specs)
-                    SizedBox(
-                      width: tileWidth,
-                      child: _SpecTile(
-                        icon: spec.icon,
-                        label: spec.label,
-                        value: spec.value,
+          const SizedBox(height: PasuSpacing.sm + 2),
+          Column(
+            children: [
+              for (var i = 0; i < specs.length; i += 2) ...[
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _SpecTile(
+                          icon: specs[i].icon,
+                          label: specs[i].label,
+                          value: specs[i].value,
+                        ),
                       ),
-                    ),
-                ],
-              );
-            },
+                      const SizedBox(width: PasuSpacing.sm),
+                      Expanded(
+                        child: i + 1 < specs.length
+                            ? _SpecTile(
+                                icon: specs[i + 1].icon,
+                                label: specs[i + 1].label,
+                                value: specs[i + 1].value,
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                ),
+                if (i + 2 < specs.length)
+                  const SizedBox(height: PasuSpacing.sm),
+              ],
+            ],
           ),
         ],
       ),
@@ -139,7 +171,15 @@ class _SpecTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 17, color: scheme.primary),
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer.withValues(alpha: 0.75),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, size: 15, color: scheme.primary),
+          ),
           const SizedBox(width: PasuSpacing.xs),
           Expanded(
             child: Column(

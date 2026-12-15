@@ -11,7 +11,9 @@ import 'package:pasu_mobile/models/farming_profile.dart';
 import 'package:pasu_mobile/models/user_profile.dart';
 import 'package:pasu_mobile/theme/pasu_colors.dart';
 import 'package:pasu_mobile/theme/pasu_theme.dart';
+import 'package:pasu_mobile/widgets/pasu_app_bar.dart';
 import 'package:pasu_mobile/widgets/pasu_menu_tile.dart';
+import 'package:pasu_mobile/widgets/pasu_motion.dart';
 import 'package:pasu_mobile/widgets/pasu_search_bar_button.dart';
 import 'package:pasu_mobile/widgets/pasu_section_header.dart';
 
@@ -247,6 +249,150 @@ void main() {
         expect(pickedBreed, 'Sahiwal');
         expect(find.text('Seller Ready'), findsOneWidget);
         expect(find.text('List cattle from Matale'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Motion primitives animate stagger entrance, press feedback, and expand/collapse',
+      (tester) async {
+        var expanded = true;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: PasuTheme.light(),
+            home: StatefulBuilder(
+              builder: (context, setState) => Scaffold(
+                body: PasuFadeSlideIn(
+                  index: 1,
+                  child: PasuExpandableSection(
+                    expanded: expanded,
+                    onToggle: () => setState(() => expanded = !expanded),
+                    header: const Text('Farm Care Details'),
+                    child: const PasuPressable(
+                      child: Text('Rotational grazing and mineral mix'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+        expect(find.text('Rotational grazing and mineral mix'), findsOneWidget);
+
+        await tester.tap(find.text('Farm Care Details'));
+        await tester.pumpAndSettle();
+        expect(find.text('Rotational grazing and mineral mix'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'AppBar, cards, and split buttons align cleanly on narrow 360dp viewports at 1.3x text scale',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 760);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        const wrappedListing = CattleListing(
+          id: 'narrow-cattle-1',
+          sellerId: 'seller-1',
+          title: 'High Yield Hatton Friesian Dairy Cow',
+          breed: 'Friesian',
+          gender: 'Female',
+          estimatedAgeMonths: 48,
+          askingPriceLkr: 485000,
+          dailyYieldLiters: 18,
+          morningYieldLiters: 10,
+          eveningYieldLiters: 8,
+          district: 'Nuwara Eliya',
+          city: 'Hatton Upper Division',
+          healthCondition: 'Excellent veterinary clearance',
+          vaccinationStatus: 'FMD + Brucellosis Vaccinated',
+          pregnancyStatus: 'Second Trimester Confirmed',
+          veterinaryInspectionStatus: 'Completed',
+          listingStatus: 'approved',
+          sellerName: 'Rajapaksa Highland Farm',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: PasuTheme.light(),
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(360, 760),
+                textScaler: TextScaler.linear(1.3),
+              ),
+              child: Scaffold(
+                appBar: const PasuAppBar(
+                  title: 'Marketplace Alignment',
+                  subtitle: 'Cattle Details',
+                ),
+                body: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: CattleListingCard(
+                            listing: wrappedListing,
+                            layout: CattleCardLayout.grid,
+                            showStatusBadge: true,
+                            onToggleSave: () {},
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: CattleListingCard(
+                            listing: sampleListing,
+                            layout: CattleCardLayout.grid,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    CattleListingCard(
+                      listing: wrappedListing,
+                      layout: CattleCardLayout.horizontal,
+                      showStatusBadge: true,
+                      onToggleSave: () {},
+                    ),
+                    const SizedBox(height: 12),
+                    const CattleHealthSpecsCard(listing: wrappedListing),
+                    const SizedBox(height: 12),
+                    CattleSellerCard(
+                      sellerName: 'Rajapaksa Highland Farm',
+                      locationLabel: 'Hatton, Nuwara Eliya',
+                      onSendEnquiry: () {},
+                      onMessageSeller: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final appBarBox = tester.renderObject<RenderBox>(
+          find.byType(PasuAppBar),
+        );
+        expect(
+          appBarBox.size.height,
+          const PasuAppBar(title: 'Marketplace Alignment').preferredSize.height,
+        );
+
+        await tester.scrollUntilVisible(find.text('Message Seller'), 150);
+        await tester.pumpAndSettle();
+        final enquireRect = tester.getRect(find.text('Enquire'));
+        final messageRect = tester.getRect(find.text('Message Seller'));
+        expect(
+          (enquireRect.center.dy - messageRect.center.dy).abs(),
+          lessThanOrEqualTo(1.0),
+        );
       },
     );
   });

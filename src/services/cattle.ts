@@ -192,7 +192,7 @@ export async function fetchPlatformSetting<T = unknown>(key: string): Promise<T 
 }
 
 export async function reportListing(listingId: string, category: string, description: string) {
-  if (!supabase) throw new Error('Reporting requires a connected Supabase account.')
+  if (!supabase) throw new Error('Sign in with an active account to report a listing.')
   if (!isUUID(listingId)) throw new Error('Only live marketplace listings can be reported.')
   const trimmed = description.trim()
   if (trimmed.length < 2) throw new Error('Please explain why you are reporting this listing.')

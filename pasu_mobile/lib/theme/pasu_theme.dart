@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'pasu_colors.dart';
@@ -121,8 +122,15 @@ class PasuTheme {
       ),
       appBarTheme: AppBarTheme(
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 0,
         centerTitle: false,
+        systemOverlayStyle: isDark
+            ? SystemUiOverlayStyle.light
+            : const SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: Brightness.dark,
+                statusBarBrightness: Brightness.light,
+              ),
         backgroundColor: isDark
             ? PasuColors.darkBackground
             : PasuColors.surface,
@@ -137,36 +145,47 @@ class PasuTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(PasuSpacing.radiusLg),
-          side: BorderSide(color: outlineColor),
+          side: BorderSide(color: outlineColor.withValues(alpha: 0.85)),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(PasuSpacing.radiusXl),
+          borderRadius: BorderRadius.circular(PasuSpacing.radiusXl + 2),
+          side: BorderSide(color: outlineColor.withValues(alpha: 0.7)),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
         showDragHandle: true,
+        dragHandleColor: outlineColor,
+        dragHandleSize: const Size(38, 4),
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
-            top: Radius.circular(PasuSpacing.radiusXl),
+            top: Radius.circular(PasuSpacing.radiusXl + 4),
           ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 70,
+        height: 72,
+        elevation: 0,
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         indicatorColor: isDark ? PasuColors.secondary : PasuColors.primarySoft,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PasuSpacing.radiusPill),
+        ),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelSmall?.copyWith(
             fontFamily: PasuTypography.displayFontFamily,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            fontSize: 11.5,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             letterSpacing: 0.1,
             color: selected ? scheme.primary : scheme.onSurfaceVariant,
           );
@@ -174,13 +193,13 @@ class PasuTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            size: 22,
+            size: selected ? 23 : 22,
             color: selected ? scheme.primary : scheme.onSurfaceVariant,
           );
         }),
       ),
       tabBarTheme: TabBarThemeData(
-        indicatorColor: PasuColors.accent,
+        indicatorColor: scheme.primary,
         indicatorSize: TabBarIndicatorSize.label,
         labelColor: scheme.primary,
         unselectedLabelColor: scheme.onSurfaceVariant,
@@ -190,7 +209,8 @@ class PasuTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 48),
+          minimumSize: const Size(0, 50),
+          elevation: 0,
           padding: const EdgeInsets.symmetric(
             horizontal: PasuSpacing.lg,
             vertical: PasuSpacing.sm,
@@ -203,7 +223,8 @@ class PasuTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 48),
+          minimumSize: const Size(0, 50),
+          backgroundColor: scheme.surface,
           padding: const EdgeInsets.symmetric(
             horizontal: PasuSpacing.lg,
             vertical: PasuSpacing.sm,
@@ -229,7 +250,17 @@ class PasuTheme {
         fillColor: scheme.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: PasuSpacing.md,
-          vertical: 14,
+          vertical: 15,
+        ),
+        hintStyle: textTheme.bodyMedium?.copyWith(
+          color: scheme.onSurfaceVariant.withValues(alpha: 0.78),
+        ),
+        labelStyle: textTheme.bodyMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+        floatingLabelStyle: textTheme.labelLarge?.copyWith(
+          color: scheme.primary,
+          fontSize: 13,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(PasuSpacing.radiusMd),
@@ -241,24 +272,38 @@ class PasuTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(PasuSpacing.radiusMd),
-          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+          borderSide: BorderSide(color: scheme.primary, width: 1.7),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(PasuSpacing.radiusMd),
           borderSide: BorderSide(color: scheme.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(PasuSpacing.radiusMd),
+          borderSide: BorderSide(color: scheme.error, width: 1.7),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: scheme.surface,
         selectedColor: scheme.primaryContainer,
         side: BorderSide(color: outlineColor),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(PasuSpacing.radiusPill),
         ),
         labelStyle: textTheme.labelMedium,
       ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        elevation: 2,
+        highlightElevation: 4,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PasuSpacing.radiusPill),
+        ),
+      ),
       dividerTheme: DividerThemeData(
-        color: outlineColor,
+        color: outlineColor.withValues(alpha: 0.75),
         thickness: 1,
         space: 1,
       ),

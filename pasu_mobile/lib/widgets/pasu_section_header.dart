@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/pasu_spacing.dart';
 import '../theme/pasu_typography.dart';
 
-/// Clean section heading with optional subtitle and trailing action link.
+/// Clean section heading with optional subtitle and pill-tinted trailing action link.
 class PasuSectionHeader extends StatelessWidget {
   const PasuSectionHeader({
     super.key,
@@ -35,8 +35,11 @@ class PasuSectionHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontFamily: PasuTypography.displayFontFamily),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontFamily: PasuTypography.displayFontFamily,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                  ),
                 ),
                 if (subtitle != null && subtitle!.isNotEmpty) ...[
                   const SizedBox(height: 2),
@@ -49,25 +52,49 @@ class PasuSectionHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (actionLabel != null && onAction != null)
-            TextButton(
-              onPressed: onAction,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: PasuSpacing.xs,
-                  vertical: 4,
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(width: PasuSpacing.sm),
+            Flexible(
+              flex: 0,
+              child: TextButton(
+                onPressed: onAction,
+                style: TextButton.styleFrom(
+                  backgroundColor: scheme.primaryContainer.withValues(
+                    alpha: 0.6,
+                  ),
+                  foregroundColor: scheme.primary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: PasuSpacing.sm,
+                    vertical: 6,
+                  ),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(PasuSpacing.radiusPill),
+                  ),
                 ),
-                minimumSize: const Size(0, 34),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(actionLabel!),
-                  const SizedBox(width: 2),
-                  const Icon(Icons.arrow_forward_rounded, size: 15),
-                ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        actionLabel!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    const Icon(Icons.arrow_forward_rounded, size: 14),
+                  ],
+                ),
               ),
             ),
+          ],
         ],
       ),
     );

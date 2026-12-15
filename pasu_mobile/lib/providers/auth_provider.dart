@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import 'package:supabase_flutter/supabase_flutter.dart' as sb show AuthState;
 
+import '../models/app_error.dart';
 import '../models/auth_session_state.dart';
 import '../models/farming_profile.dart';
 import '../models/user_profile.dart';
@@ -45,7 +46,10 @@ class AuthNotifier extends Notifier<AuthSessionState> {
       _handleAuthEvent,
       onError: (Object error, StackTrace _) {
         state = state.copyWith(
-          errorMessage: error.toString(),
+          errorMessage: AppError.userMessage(
+            error,
+            fallback: 'Session synchronization failed. Please try again.',
+          ),
           isSyncingProfile: false,
         );
       },
@@ -76,7 +80,10 @@ class AuthNotifier extends Notifier<AuthSessionState> {
     } catch (error) {
       state = AuthSessionState(
         status: AuthStatus.unauthenticated,
-        errorMessage: error.toString(),
+        errorMessage: AppError.userMessage(
+          error,
+          fallback: 'Unable to restore your session right now.',
+        ),
       );
     }
   }
@@ -94,6 +101,8 @@ class AuthNotifier extends Notifier<AuthSessionState> {
         ? AuthStatus.passwordRecovery
         : (state.isPasswordRecovery && event == AuthChangeEvent.userUpdated)
         ? AuthStatus.authenticated
+        : state.isPasswordRecovery
+        ? AuthStatus.passwordRecovery
         : AuthStatus.authenticated;
 
     state = state.copyWith(
@@ -116,7 +125,10 @@ class AuthNotifier extends Notifier<AuthSessionState> {
         status: nextStatus,
         user: user,
         isSyncingProfile: false,
-        errorMessage: error.toString(),
+        errorMessage: AppError.userMessage(
+          error,
+          fallback: 'Unable to sync profile details right now.',
+        ),
       );
     }
   }
@@ -218,7 +230,10 @@ class AuthNotifier extends Notifier<AuthSessionState> {
     } catch (error) {
       state = state.copyWith(
         isSyncingProfile: false,
-        errorMessage: error.toString(),
+        errorMessage: AppError.userMessage(
+          error,
+          fallback: 'Unable to refresh your profile right now.',
+        ),
       );
     }
   }
@@ -265,6 +280,7 @@ class AuthNotifier extends Notifier<AuthSessionState> {
   }
 
   Future<void> signOut() async {
+    await ref.read(messagingRepositoryProvider).updatePresence('offline');
     await ref.read(authRepositoryProvider).signOut();
     state = const AuthSessionState(status: AuthStatus.unauthenticated);
     ref.invalidate(connectivityProvider);

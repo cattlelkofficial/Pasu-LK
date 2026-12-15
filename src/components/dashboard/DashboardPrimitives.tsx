@@ -30,22 +30,22 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 const STATUS_STYLE_MAP: Record<string, { variant: 'default' | 'secondary' | 'destructive' | 'outline'; className?: string }> = {
-  approved: { variant: 'secondary', className: 'bg-[#e5efd3] text-[#214535] border-[#cde0ab]' },
-  completed: { variant: 'secondary', className: 'bg-[#e5efd3] text-[#214535] border-[#cde0ab]' },
-  active: { variant: 'secondary', className: 'bg-[#e5efd3] text-[#214535] border-[#cde0ab]' },
-  verified: { variant: 'secondary', className: 'bg-[#e5efd3] text-[#214535] border-[#cde0ab]' },
-  resolved: { variant: 'secondary', className: 'bg-[#e5efd3] text-[#214535] border-[#cde0ab]' },
-  replied: { variant: 'secondary', className: 'bg-[#e5efd3] text-[#214535] border-[#cde0ab]' },
-  admin: { variant: 'default', className: 'bg-[#214535] text-white' },
-  supabase: { variant: 'secondary', className: 'bg-[#e5efd3] text-[#214535]' },
-  live: { variant: 'secondary', className: 'bg-[#e5efd3] text-[#214535]' },
-  pending: { variant: 'secondary', className: 'bg-[#f4e4cb] text-[#8a5d22] border-[#ebd2aa]' },
-  investigating: { variant: 'secondary', className: 'bg-[#f4e4cb] text-[#8a5d22] border-[#ebd2aa]' },
-  open: { variant: 'secondary', className: 'bg-[#f4e4cb] text-[#8a5d22] border-[#ebd2aa]' },
-  rejected: { variant: 'destructive', className: 'bg-[#f5e0d9] text-[#9e3f2a] border-[#ebc3b6]' },
-  cancelled: { variant: 'destructive', className: 'bg-[#f5e0d9] text-[#9e3f2a] border-[#ebc3b6]' },
-  suspended: { variant: 'destructive', className: 'bg-[#f5e0d9] text-[#9e3f2a] border-[#ebc3b6]' },
-  blocked: { variant: 'destructive', className: 'bg-[#f5e0d9] text-[#9e3f2a] border-[#ebc3b6]' },
+  approved: { variant: 'secondary', className: 'bg-[#E7EFEA] text-[#173F32] border-[#C2D7CA]' },
+  completed: { variant: 'secondary', className: 'bg-[#E7EFEA] text-[#173F32] border-[#C2D7CA]' },
+  active: { variant: 'secondary', className: 'bg-[#E7EFEA] text-[#173F32] border-[#C2D7CA]' },
+  verified: { variant: 'secondary', className: 'bg-[#E7EFEA] text-[#173F32] border-[#C2D7CA]' },
+  resolved: { variant: 'secondary', className: 'bg-[#E7EFEA] text-[#173F32] border-[#C2D7CA]' },
+  replied: { variant: 'secondary', className: 'bg-[#E7EFEA] text-[#173F32] border-[#C2D7CA]' },
+  admin: { variant: 'default', className: 'bg-[#173F32] text-white' },
+  live: { variant: 'secondary', className: 'bg-[#E7EFEA] text-[#173F32]' },
+  inactive: { variant: 'outline', className: 'bg-[#EEF0E8] text-[#718078] border-[#E0E4DA]' },
+  pending: { variant: 'secondary', className: 'bg-[#F7EFE0] text-[#7D581F] border-[#E5D2AD]' },
+  investigating: { variant: 'secondary', className: 'bg-[#F7EFE0] text-[#7D581F] border-[#E5D2AD]' },
+  open: { variant: 'secondary', className: 'bg-[#F7EFE0] text-[#7D581F] border-[#E5D2AD]' },
+  rejected: { variant: 'destructive', className: 'bg-[#F5E0D9] text-[#B43C25] border-[#EBC3B6]' },
+  cancelled: { variant: 'destructive', className: 'bg-[#F5E0D9] text-[#B43C25] border-[#EBC3B6]' },
+  suspended: { variant: 'destructive', className: 'bg-[#F5E0D9] text-[#B43C25] border-[#EBC3B6]' },
+  blocked: { variant: 'destructive', className: 'bg-[#F5E0D9] text-[#B43C25] border-[#EBC3B6]' },
 }
 
 /**
@@ -92,7 +92,7 @@ export function StatCard({
       size="sm"
       className={cn(
         'h-full gap-2 border-border/70 bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
-        tone === 'lime' && 'border-t-[3px] border-t-[#c8df71]',
+        tone === 'lime' && 'border-t-[3px] border-t-[#27634A]',
       )}
     >
       <CardHeader className="pb-1">
@@ -159,14 +159,14 @@ export function ActivityChart({
   const chartConfig = {
     count: {
       label: title,
-      color: '#c8df71',
+      color: '#27634A',
     },
   } satisfies ChartConfig
 
   return (
     <Card className="border-border/70 shadow-xs">
       <CardHeader>
-        <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#c86d4d] uppercase">
+        <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#27634A] uppercase">
           Live activity
         </CardDescription>
         <CardTitle className="text-lg font-semibold tracking-tight">{title}</CardTitle>
@@ -181,28 +181,28 @@ export function ActivityChart({
             data={chartData}
             margin={{ top: 12, right: 8, left: -16, bottom: 0 }}
           >
-            <CartesianGrid vertical={false} stroke="#e8ebe1" />
+            <CartesianGrid vertical={false} stroke="#EAEDE5" />
             <XAxis
               dataKey="label"
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tick={{ fill: '#758078', fontSize: 11 }}
+              tick={{ fill: '#718078', fontSize: 11 }}
             />
             <YAxis
               allowDecimals={false}
               tickLine={false}
               axisLine={false}
               width={40}
-              tick={{ fill: '#758078', fontSize: 11 }}
+              tick={{ fill: '#718078', fontSize: 11 }}
             />
-            <ChartTooltip cursor={{ fill: 'rgba(200, 223, 113, 0.16)' }} content={<ChartTooltipContent hideLabel />} />
+            <ChartTooltip cursor={{ fill: 'rgba(23, 63, 50, 0.08)' }} content={<ChartTooltipContent hideLabel />} />
             <Bar
               dataKey="count"
               fill="var(--color-count)"
-              stroke="#214535"
+              stroke="#173F32"
               strokeWidth={1}
-              radius={[4, 4, 0, 0]}
+              radius={[6, 6, 0, 0]}
               maxBarSize={44}
             />
           </BarChart>
@@ -231,7 +231,7 @@ export function DashboardEmpty({
   return (
     <Empty className={cn('border border-dashed border-border bg-card/80 py-14', className)}>
       <EmptyHeader>
-        <EmptyMedia variant="icon" className="size-10 rounded-full bg-[#edeade] text-[#c86d4d]">
+        <EmptyMedia variant="icon" className="size-10 rounded-full bg-[#E7EFEA] text-[#173F32]">
           <Icon className="size-5" />
         </EmptyMedia>
         <EmptyTitle className="text-lg font-medium text-foreground">{title}</EmptyTitle>

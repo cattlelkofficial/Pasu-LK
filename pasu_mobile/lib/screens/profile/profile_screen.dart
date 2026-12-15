@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../components/notification_bell_button.dart';
 import '../../models/auth_session_state.dart';
 import '../../models/user_profile.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/theme_provider.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/pasu_colors.dart';
 import '../../theme/pasu_spacing.dart';
@@ -13,13 +13,16 @@ import '../../widgets/pasu_app_bar.dart';
 import '../../widgets/pasu_badge.dart';
 import '../../widgets/pasu_button.dart';
 import '../../widgets/pasu_card.dart';
+import '../../widgets/pasu_menu_tile.dart';
+import '../../widgets/pasu_motion.dart';
+import '../../widgets/pasu_overlays.dart';
 import '../../widgets/pasu_state_views.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPasuDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Sign out of Pasu?'),
@@ -46,25 +49,18 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
-    final themeMode = ref.watch(themeModeProvider);
 
     return Scaffold(
       appBar: PasuAppBar(
         title: 'Profile',
         subtitle: 'Account & Farming Profile',
-        actions: [
-          IconButton(
-            tooltip: 'Notifications',
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () => context.push(AppRoutes.notifications),
-          ),
-        ],
+        actions: const [NotificationBellButton()],
       ),
       body: switch (authState.status) {
         AuthStatus.initializing => const PasuLoadingView(
           message: 'Restoring your Pasu session...',
         ),
-        AuthStatus.unauthenticated => _GuestProfileView(themeMode: themeMode),
+        AuthStatus.unauthenticated => const _GuestProfileView(),
         AuthStatus.authenticated ||
         AuthStatus.passwordRecovery => _AuthenticatedProfileView(
           authState: authState,
@@ -75,67 +71,100 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-class _GuestProfileView extends ConsumerWidget {
-  const _GuestProfileView({required this.themeMode});
-
-  final ThemeMode themeMode;
+class _GuestProfileView extends StatelessWidget {
+  const _GuestProfileView();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
     return ListView(
       padding: PasuSpacing.screenPadding,
       children: [
-        PasuCard(
-          showLimeAccent: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const PasuBadge(
-                label: 'Guest mode',
-                tone: PasuBadgeTone.neutral,
-                icon: Icons.person_outline_rounded,
-              ),
-              const SizedBox(height: PasuSpacing.sm),
-              Text(
-                'One Pasu account for buying & selling.',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: PasuSpacing.xs),
-              Text(
-                'Sign in or register to save favourite cattle, message verified sellers, '
-                'and set up your farming profile to publish listings.',
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: PasuSpacing.md),
-              PasuButton(
-                label: 'Sign in',
-                icon: Icons.login_rounded,
-                fullWidth: true,
-                onPressed: () => context.push(AppRoutes.login),
-              ),
-              const SizedBox(height: PasuSpacing.xs),
-              PasuButton(
-                label: 'Create account',
-                icon: Icons.person_add_alt_1_outlined,
-                variant: PasuButtonVariant.tonal,
-                fullWidth: true,
-                onPressed: () => context.push(AppRoutes.register),
-              ),
-            ],
+        PasuFadeSlideIn(
+          child: PasuCard(
+            padding: const EdgeInsets.all(PasuSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: PasuColors.primarySoft,
+                        borderRadius: BorderRadius.circular(
+                          PasuSpacing.radiusMd,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.person_outline_rounded,
+                        color: scheme.primary,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: PasuSpacing.sm),
+                    const Flexible(
+                      flex: 0,
+                      child: PasuBadge(
+                        label: 'Guest mode',
+                        tone: PasuBadgeTone.neutral,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: PasuSpacing.md),
+                Text(
+                  'One Pasu account for buying & selling.',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: PasuSpacing.xs),
+                Text(
+                  'Sign in or register to save favourite cattle, message verified sellers, '
+                  'and set up your farming profile to publish listings.',
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: PasuSpacing.lg),
+                PasuButton(
+                  label: 'Sign in',
+                  icon: Icons.login_rounded,
+                  fullWidth: true,
+                  onPressed: () => context.push(AppRoutes.login),
+                ),
+                const SizedBox(height: PasuSpacing.sm),
+                PasuButton(
+                  label: 'Create account',
+                  icon: Icons.person_add_alt_1_outlined,
+                  variant: PasuButtonVariant.tonal,
+                  fullWidth: true,
+                  onPressed: () => context.push(AppRoutes.register),
+                ),
+                const SizedBox(height: PasuSpacing.xs),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () => context.push(AppRoutes.welcome),
+                    icon: const Icon(Icons.explore_outlined, size: 18),
+                    label: const Text('How Pasu Works'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: PasuSpacing.md),
-        PasuCard(
-          padding: EdgeInsets.zero,
-          child: ListTile(
-            leading: const Icon(Icons.palette_outlined),
-            title: const Text('Appearance'),
-            subtitle: Text('Current: ${themeMode.name}'),
-            trailing: const Icon(Icons.sync_rounded),
-            onTap: () => ref.read(themeModeProvider.notifier).cycleThemeMode(),
+        PasuFadeSlideIn(
+          index: 1,
+          child: PasuCard(
+            padding: const EdgeInsets.symmetric(vertical: PasuSpacing.xxs),
+            child: PasuMenuTile(
+              icon: Icons.bookmark_outline_rounded,
+              title: 'Saved Cattle',
+              subtitle: 'Shortlisted cattle listings',
+              showDivider: false,
+              onTap: () => context.push(AppRoutes.saved),
+            ),
           ),
         ),
       ],
@@ -161,14 +190,16 @@ class _AuthenticatedProfileView extends ConsumerWidget {
       if (authState.isSyncingProfile) {
         return const PasuLoadingView(message: 'Loading your profile...');
       }
-      return Padding(
-        padding: PasuSpacing.screenPadding,
-        child: PasuErrorView(
-          title: 'Profile unavailable',
-          message:
-              authState.errorMessage ??
-              'Could not load your profile details from Supabase.',
-          onRetry: () => ref.read(authProvider.notifier).refreshProfile(),
+      return Center(
+        child: SingleChildScrollView(
+          padding: PasuSpacing.screenPadding,
+          child: PasuErrorView(
+            title: 'Profile unavailable',
+            message:
+                authState.errorMessage ??
+                'Could not load your profile details right now.',
+            onRetry: () => ref.read(authProvider.notifier).refreshProfile(),
+          ),
         ),
       );
     }
@@ -180,6 +211,7 @@ class _AuthenticatedProfileView extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => ref.read(authProvider.notifier).refreshProfile(),
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: PasuSpacing.screenPadding,
         children: [
           if (profile.isSuspended) ...[
@@ -189,134 +221,171 @@ class _AuthenticatedProfileView extends ConsumerWidget {
             ),
             const SizedBox(height: PasuSpacing.md),
           ],
-          PasuCard(
-            showLimeAccent: profile.isSellerReady,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: PasuColors.primarySoft,
-                      child: Text(
-                        profile.initials,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: PasuColors.primary,
-                          fontWeight: FontWeight.w700,
+          PasuFadeSlideIn(
+            index: 0,
+            child: PasuCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: PasuColors.primarySoft,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: PasuColors.successBorder,
+                            width: 1.5,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          profile.initials,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                color: PasuColors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: PasuSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            profile.displayName,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            profile.email.isNotEmpty
-                                ? profile.email
-                                : (user?.email ?? ''),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          if (profile.phoneNumber.isNotEmpty)
+                      const SizedBox(width: PasuSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              profile.phoneNumber,
+                              profile.displayName,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              profile.email.isNotEmpty
+                                  ? profile.email
+                                  : (user?.email ?? ''),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
-                        ],
+                            if (profile.phoneNumber.isNotEmpty)
+                              Text(
+                                profile.phoneNumber,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: PasuSpacing.sm),
-                Wrap(
-                  spacing: PasuSpacing.xs,
-                  runSpacing: PasuSpacing.xs,
-                  children: [
-                    PasuBadge(
-                      label: profile.isVerified
-                          ? 'Verified seller'
-                          : 'Buyer & Seller',
-                      tone: profile.isVerified
-                          ? PasuBadgeTone.success
-                          : PasuBadgeTone.neutral,
-                      icon: profile.isVerified
-                          ? Icons.verified_user_outlined
-                          : Icons.storefront_outlined,
-                    ),
-                    if ((profile.district ?? '').isNotEmpty)
-                      PasuBadge(
-                        label: [
-                          if ((profile.city ?? '').isNotEmpty) profile.city!,
-                          profile.district!,
-                        ].join(', '),
-                        tone: PasuBadgeTone.neutral,
-                        icon: Icons.location_on_outlined,
-                      ),
-                    if (profile.isAdmin)
+                    ],
+                  ),
+                  const SizedBox(height: PasuSpacing.md),
+                  Wrap(
+                    spacing: PasuSpacing.xs,
+                    runSpacing: PasuSpacing.xs,
+                    children: [
                       const PasuBadge(
-                        label: 'Admin',
-                        tone: PasuBadgeTone.primary,
+                        label: 'Buyer & Seller',
+                        tone: PasuBadgeTone.neutral,
+                        icon: Icons.storefront_outlined,
                       ),
-                  ],
-                ),
-              ],
+                      if ((profile.district ?? '').isNotEmpty)
+                        PasuBadge(
+                          label: [
+                            if ((profile.city ?? '').isNotEmpty) profile.city!,
+                            profile.district!,
+                          ].join(', '),
+                          tone: PasuBadgeTone.neutral,
+                          icon: Icons.location_on_outlined,
+                        ),
+                      if (profile.isAdmin)
+                        const PasuBadge(
+                          label: 'Admin',
+                          tone: PasuBadgeTone.primary,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: PasuSpacing.md),
-          _SellerReadinessCard(
-            profile: profile,
-            completedSteps: completedSteps,
+          PasuFadeSlideIn(
+            index: 1,
+            child: _SellerReadinessCard(
+              profile: profile,
+              completedSteps: completedSteps,
+            ),
           ),
           if (profile.farmingProfile.isComplete) ...[
             const SizedBox(height: PasuSpacing.md),
-            _FarmingSummaryCard(profile: profile),
+            PasuFadeSlideIn(
+              index: 2,
+              child: _FarmingSummaryCard(profile: profile),
+            ),
           ],
           const SizedBox(height: PasuSpacing.md),
-          PasuCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.badge_outlined),
-                  title: const Text('Personal & Location Details'),
-                  subtitle: Text(
-                    profile.isProfileComplete
+          PasuFadeSlideIn(
+            index: 3,
+            child: PasuCard(
+              padding: const EdgeInsets.symmetric(vertical: PasuSpacing.xxs),
+              child: Column(
+                children: [
+                  PasuMenuTile(
+                    icon: Icons.badge_outlined,
+                    title: 'Personal & Location Details',
+                    subtitle: profile.isProfileComplete
                         ? '${profile.city}, ${profile.district}'
                         : 'Add contact and district details',
+                    onTap: () => context.push(AppRoutes.editProfile),
                   ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.push(AppRoutes.editProfile),
-                ),
-                const Divider(),
-                ListTile(
-                  leading: const Icon(Icons.agriculture_outlined),
-                  title: const Text('Farming Profile'),
-                  subtitle: Text(
-                    profile.farmingProfile.isComplete
+                  PasuMenuTile(
+                    icon: Icons.agriculture_outlined,
+                    title: 'Farming Profile',
+                    subtitle: profile.farmingProfile.isComplete
                         ? '${profile.farmingProfile.farmName} · ${profile.farmingProfile.herdSize} cattle'
                         : 'Required before publishing seller listings',
+                    onTap: () => context.push(AppRoutes.farmingProfile),
                   ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.push(AppRoutes.farmingProfile),
-                ),
-                const Divider(),
-                ListTile(
-                  leading: const Icon(Icons.settings_outlined),
-                  title: const Text('Account & Security Settings'),
-                  subtitle: const Text('Theme, password & session security'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.push(AppRoutes.accountSettings),
-                ),
-              ],
+                  PasuMenuTile(
+                    icon: Icons.bookmark_outline_rounded,
+                    title: 'Saved Cattle',
+                    subtitle: 'Shortlisted cattle listings',
+                    onTap: () => context.push(AppRoutes.saved),
+                  ),
+                  PasuMenuTile(
+                    icon: Icons.storefront_outlined,
+                    title: 'Seller Hub',
+                    subtitle: 'Manage cattle listings & seller verification',
+                    onTap: () => context.push(AppRoutes.sellerDashboard),
+                  ),
+                  PasuMenuTile(
+                    icon: Icons.question_answer_outlined,
+                    title: 'Enquiries',
+                    subtitle: 'Sent & received cattle questions',
+                    onTap: () => context.push(AppRoutes.sellerEnquiries),
+                  ),
+                  PasuMenuTile(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    title: 'Messages & Offline AI',
+                    subtitle: 'Private buyer-seller inbox & auto-replies',
+                    onTap: () => context.go(AppRoutes.messages),
+                  ),
+                  PasuMenuTile(
+                    icon: Icons.notifications_outlined,
+                    title: 'Notifications',
+                    subtitle: 'Listing updates, messages & enquiries',
+                    onTap: () => context.push(AppRoutes.notifications),
+                  ),
+                  PasuMenuTile(
+                    icon: Icons.settings_outlined,
+                    title: 'Account & Security Settings',
+                    subtitle: 'Password & session security',
+                    showDivider: false,
+                    onTap: () => context.push(AppRoutes.accountSettings),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: PasuSpacing.md),
+          const SizedBox(height: PasuSpacing.lg),
           PasuButton(
             label: 'Sign out',
             icon: Icons.logout_rounded,
@@ -344,6 +413,7 @@ class _SellerReadinessCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final ready = profile.isSellerReady;
+    final targetProgress = completedSteps / 2;
 
     return PasuCard(
       child: Column(
@@ -351,11 +421,13 @@ class _SellerReadinessCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                'Seller Readiness',
-                style: Theme.of(context).textTheme.titleMedium,
+              Expanded(
+                child: Text(
+                  'Seller Readiness',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: PasuSpacing.xs),
               PasuBadge(
                 label: ready ? 'Ready to sell' : '$completedSteps / 2 complete',
                 tone: ready ? PasuBadgeTone.success : PasuBadgeTone.warning,
@@ -371,12 +443,17 @@ class _SellerReadinessCard extends StatelessWidget {
                 ?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: PasuSpacing.sm),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(PasuSpacing.radiusPill),
-            child: LinearProgressIndicator(
-              value: completedSteps / 2,
-              minHeight: 8,
-              backgroundColor: scheme.surfaceContainerHigh,
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: targetProgress),
+            duration: PasuMotion.medium,
+            curve: PasuMotion.standardCurve,
+            builder: (context, value, _) => ClipRRect(
+              borderRadius: BorderRadius.circular(PasuSpacing.radiusPill),
+              child: LinearProgressIndicator(
+                value: value,
+                minHeight: 8,
+                backgroundColor: scheme.surfaceContainerHigh,
+              ),
             ),
           ),
           const SizedBox(height: PasuSpacing.sm),
@@ -414,7 +491,7 @@ class _ChecklistTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(PasuSpacing.radiusSm),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(
           children: [
             Icon(
@@ -422,7 +499,7 @@ class _ChecklistTile extends StatelessWidget {
               size: 20,
               color: done ? scheme.primary : scheme.onSurfaceVariant,
             ),
-            const SizedBox(width: PasuSpacing.xs),
+            const SizedBox(width: PasuSpacing.xs + 2),
             Expanded(
               child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
             ),
@@ -451,13 +528,24 @@ class _FarmingSummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                farm.farmName,
-                style: Theme.of(context).textTheme.titleMedium,
+              Expanded(
+                child: Text(
+                  farm.farmName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
-              const Spacer(),
-              PasuBadge(label: farm.farmingType, tone: PasuBadgeTone.success),
+              const SizedBox(width: PasuSpacing.xs),
+              Flexible(
+                flex: 0,
+                child: PasuBadge(
+                  label: farm.farmingType,
+                  tone: PasuBadgeTone.success,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: PasuSpacing.xs),

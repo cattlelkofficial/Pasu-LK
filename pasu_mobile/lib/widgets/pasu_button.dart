@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/pasu_colors.dart';
+import '../theme/pasu_spacing.dart';
+import 'pasu_motion.dart';
 
 enum PasuButtonVariant { primary, secondary, tonal, outlined, accent }
 
-/// Reusable Material 3 button supporting loading state and Pasu brand variants.
+/// Reusable Material 3 button supporting tactile press animation, loading state,
+/// and Pasu brand variants.
 class PasuButton extends StatelessWidget {
   const PasuButton({
     super.key,
@@ -14,6 +17,7 @@ class PasuButton extends StatelessWidget {
     this.icon,
     this.isLoading = false,
     this.fullWidth = false,
+    this.compact = false,
   });
 
   final String label;
@@ -22,10 +26,12 @@ class PasuButton extends StatelessWidget {
   final IconData? icon;
   final bool isLoading;
   final bool fullWidth;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isEnabled = !isLoading && onPressed != null;
     final effectiveOnPressed = isLoading ? null : onPressed;
 
     final spinnerColor = switch (variant) {
@@ -35,23 +41,38 @@ class PasuButton extends StatelessWidget {
       PasuButtonVariant.tonal || PasuButtonVariant.outlined => scheme.primary,
     };
 
+    final Widget leadingIcon = AnimatedSwitcher(
+      duration: PasuMotion.fast,
+      switchInCurve: PasuMotion.standardCurve,
+      switchOutCurve: Curves.easeIn,
+      child: isLoading
+          ? SizedBox(
+              key: const ValueKey('spinner'),
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.2,
+                color: spinnerColor,
+              ),
+            )
+          : icon != null
+          ? Icon(icon, key: ValueKey(icon), size: 18)
+          : const SizedBox.shrink(key: ValueKey('empty')),
+    );
+
+    final horizontalPad = compact ? 12.0 : PasuSpacing.md;
+    final buttonPadding = EdgeInsets.symmetric(
+      horizontal: horizontalPad,
+      vertical: PasuSpacing.sm,
+    );
+
     final child = Row(
       mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (isLoading) ...[
-          SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: spinnerColor,
-            ),
-          ),
-          const SizedBox(width: 10),
-        ] else if (icon != null) ...[
-          Icon(icon, size: 18),
-          const SizedBox(width: 8),
+        if (isLoading || icon != null) ...[
+          leadingIcon,
+          SizedBox(width: compact ? 6 : 9),
         ],
         Flexible(
           child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -62,6 +83,7 @@ class PasuButton extends StatelessWidget {
     final button = switch (variant) {
       PasuButtonVariant.primary => FilledButton(
         onPressed: effectiveOnPressed,
+        style: FilledButton.styleFrom(padding: buttonPadding),
         child: child,
       ),
       PasuButtonVariant.secondary => FilledButton(
@@ -69,15 +91,22 @@ class PasuButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: scheme.secondary,
           foregroundColor: scheme.onSecondary,
+          padding: buttonPadding,
         ),
         child: child,
       ),
       PasuButtonVariant.tonal => FilledButton.tonal(
         onPressed: effectiveOnPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: scheme.primaryContainer,
+          foregroundColor: scheme.primary,
+          padding: buttonPadding,
+        ),
         child: child,
       ),
       PasuButtonVariant.outlined => OutlinedButton(
         onPressed: effectiveOnPressed,
+        style: OutlinedButton.styleFrom(padding: buttonPadding),
         child: child,
       ),
       PasuButtonVariant.accent => FilledButton(
@@ -85,14 +114,29 @@ class PasuButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: PasuColors.accent,
           foregroundColor: PasuColors.textPrimary,
+          padding: buttonPadding,
         ),
         child: child,
       ),
     };
 
+    final wrapped = PasuPressable(
+      enabled: isEnabled,
+      pressedScale: 0.97,
+      child: Container(
+        decoration: isEnabled && variant == PasuButtonVariant.primary
+            ? BoxDecoration(
+                borderRadius: BorderRadius.circular(PasuSpacing.radiusMd),
+                boxShadow: PasuShadows.soft,
+              )
+            : null,
+        child: button,
+      ),
+    );
+
     if (fullWidth) {
-      return SizedBox(width: double.infinity, child: button);
+      return SizedBox(width: double.infinity, child: wrapped);
     }
-    return button;
+    return wrapped;
   }
 }

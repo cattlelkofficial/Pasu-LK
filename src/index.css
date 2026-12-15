@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Poppins:wght@500;600;700&display=swap');
 @import 'tailwindcss';
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -7,54 +7,54 @@
 @plugin 'lightswind/plugin';
 
 :root {
-  font-family: 'DM Sans', Arial, sans-serif;
-  color: #17231d;
-  background: #f7f5ef;
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #202923;
+  background: #F6F7F2;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 
-  --background: #f7f5ef;
-  --foreground: #17231d;
-  --card: #ffffff;
-  --card-foreground: #17231d;
-  --popover: #ffffff;
-  --popover-foreground: #17231d;
-  --primary: #214535;
-  --primary-foreground: #ffffff;
-  --secondary: #edeade;
-  --secondary-foreground: #17231d;
-  --muted: #f2efe7;
-  --muted-foreground: #68756b;
-  --accent: #eef2e3;
-  --accent-foreground: #17231d;
-  --destructive: #b43c25;
-  --destructive-foreground: #ffffff;
-  --border: #d8d8cc;
-  --input: #d8d8cc;
-  --ring: #214535;
+  --background: #F6F7F2;
+  --foreground: #202923;
+  --card: #FFFFFF;
+  --card-foreground: #202923;
+  --popover: #FFFFFF;
+  --popover-foreground: #202923;
+  --primary: #173F32;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EDF3EF;
+  --secondary-foreground: #173F32;
+  --muted: #EEF0E8;
+  --muted-foreground: #718078;
+  --accent: #E7EFEA;
+  --accent-foreground: #173F32;
+  --destructive: #B43C25;
+  --destructive-foreground: #FFFFFF;
+  --border: #E0E4DA;
+  --input: #E0E4DA;
+  --ring: #173F32;
 
-  --chart-1: #c8df71;
-  --chart-2: #214535;
-  --chart-3: #c86d4d;
-  --chart-4: #568158;
-  --chart-5: #9c8032;
+  --chart-1: #27634A;
+  --chart-2: #173F32;
+  --chart-3: #4E7A65;
+  --chart-4: #8AA996;
+  --chart-5: #B43C25;
 
-  --radius: 0.5rem;
+  --radius: 0.875rem;
 
-  --sidebar: #214535;
-  --sidebar-foreground: #eaf0df;
-  --sidebar-primary: #c8df71;
-  --sidebar-primary-foreground: #17231d;
-  --sidebar-accent: #315c46;
-  --sidebar-accent-foreground: #ffffff;
+  --sidebar: #173F32;
+  --sidebar-foreground: #EDF3EF;
+  --sidebar-primary: #E7EFEA;
+  --sidebar-primary-foreground: #173F32;
+  --sidebar-accent: #27634A;
+  --sidebar-accent-foreground: #FFFFFF;
   --sidebar-border: rgba(255, 255, 255, 0.14);
-  --sidebar-ring: #c8df71;
+  --sidebar-ring: #E7EFEA;
 }
 
 @theme inline {
-  --font-heading: 'DM Sans', Arial, sans-serif;
-  --font-sans: 'DM Sans', Arial, sans-serif;
+  --font-heading: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -87,43 +87,43 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-2xl: 26px;
+  --radius-3xl: 30px;
+  --radius-4xl: 36px;
 }
 
 .dark {
-  --background: #131c17;
-  --foreground: #f4f3ec;
-  --card: #1a2620;
-  --card-foreground: #f4f3ec;
-  --popover: #1a2620;
-  --popover-foreground: #f4f3ec;
-  --primary: #c8df71;
-  --primary-foreground: #17231d;
-  --secondary: #24332c;
-  --secondary-foreground: #f4f3ec;
-  --muted: #24332c;
-  --muted-foreground: #a5b3a7;
-  --accent: #293b32;
-  --accent-foreground: #f4f3ec;
-  --destructive: #d47a5b;
-  --destructive-foreground: #ffffff;
+  --background: #101915;
+  --foreground: #F3F4EE;
+  --card: #17241E;
+  --card-foreground: #F3F4EE;
+  --popover: #17241E;
+  --popover-foreground: #F3F4EE;
+  --primary: #60B58E;
+  --primary-foreground: #101915;
+  --secondary: #20312A;
+  --secondary-foreground: #F3F4EE;
+  --muted: #20312A;
+  --muted-foreground: #9FB0A6;
+  --accent: #283D34;
+  --accent-foreground: #F3F4EE;
+  --destructive: #D47A5B;
+  --destructive-foreground: #FFFFFF;
   --border: rgba(255, 255, 255, 0.12);
   --input: rgba(255, 255, 255, 0.16);
-  --ring: #c8df71;
-  --sidebar: #162a20;
-  --sidebar-foreground: #eaf0df;
-  --sidebar-primary: #c8df71;
-  --sidebar-primary-foreground: #17231d;
-  --sidebar-accent: #254536;
-  --sidebar-accent-foreground: #ffffff;
+  --ring: #60B58E;
+  --sidebar: #17241E;
+  --sidebar-foreground: #F3F4EE;
+  --sidebar-primary: #60B58E;
+  --sidebar-primary-foreground: #101915;
+  --sidebar-accent: #20312A;
+  --sidebar-accent-foreground: #FFFFFF;
   --sidebar-border: rgba(255, 255, 255, 0.14);
-  --sidebar-ring: #c8df71;
+  --sidebar-ring: #60B58E;
 }
 
 @layer base {
@@ -137,9 +137,14 @@
   body {
     margin: 0;
     min-width: 320px;
-    @apply bg-background text-foreground;
+    background-color: #F6F7F2;
+    color: #202923;
+    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
   }
-  button, input, select {
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  button, input, select, textarea {
     font: inherit;
   }
   button, a {

@@ -40,7 +40,12 @@ class ProfileRepository {
 
       return UserProfile.fromJson(data, userMetadata: user.userMetadata);
     } on PostgrestException catch (error) {
-      throw AppError(error.message, code: error.code, cause: error);
+      throw AppError.fromBackendMessage(
+        error.message,
+        code: error.code,
+        cause: error,
+        fallback: 'Unable to fetch user profile.',
+      );
     } catch (error) {
       throw AppError('Unable to fetch user profile.', cause: error);
     }
@@ -114,7 +119,12 @@ class ProfileRepository {
             address: trimmedAddress,
           );
     } on PostgrestException catch (error) {
-      throw AppError(error.message, code: error.code, cause: error);
+      throw AppError.fromBackendMessage(
+        error.message,
+        code: error.code,
+        cause: error,
+        fallback: 'Unable to update your profile right now.',
+      );
     }
   }
 

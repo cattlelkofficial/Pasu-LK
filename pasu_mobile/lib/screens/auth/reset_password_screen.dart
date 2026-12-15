@@ -9,6 +9,7 @@ import '../../theme/pasu_spacing.dart';
 import '../../widgets/pasu_app_bar.dart';
 import '../../widgets/pasu_button.dart';
 import '../../widgets/pasu_card.dart';
+import '../../widgets/pasu_motion.dart';
 import '../../widgets/pasu_state_views.dart';
 import '../../widgets/pasu_text_field.dart';
 
@@ -61,7 +62,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _errorMessage = error.toString());
+        setState(() => _errorMessage = AppError.userMessage(error));
       }
     } finally {
       if (mounted) {
@@ -82,84 +83,87 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       ),
       body: SafeArea(
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: PasuSpacing.screenPadding,
           children: [
-            PasuCard(
-              showLimeAccent: true,
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Set a strong password',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Use at least 8 characters that you have not used before on Pasu.',
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: scheme.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: PasuSpacing.md),
-                    PasuTextField(
-                      controller: _passwordController,
-                      label: 'New password',
-                      hintText: 'At least 8 characters',
-                      prefixIcon: Icons.lock_outline_rounded,
-                      obscureText: _obscure,
-                      textInputAction: TextInputAction.next,
-                      enabled: !_submitting,
-                      suffixIcon: IconButton(
-                        tooltip: _obscure ? 'Show password' : 'Hide password',
-                        icon: Icon(
-                          _obscure
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
-                        onPressed: () => setState(() => _obscure = !_obscure),
+            PasuFadeSlideIn(
+              child: PasuCard(
+                padding: const EdgeInsets.all(PasuSpacing.lg),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Set a strong password',
+                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
-                      validator: (value) {
-                        if ((value ?? '').length < 8) {
-                          return 'Use at least 8 characters.';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: PasuSpacing.sm),
-                    PasuTextField(
-                      controller: _confirmController,
-                      label: 'Confirm new password',
-                      hintText: 'Repeat password',
-                      prefixIcon: Icons.lock_outline_rounded,
-                      obscureText: _obscure,
-                      textInputAction: TextInputAction.done,
-                      enabled: !_submitting,
-                      validator: (value) {
-                        if (value != _passwordController.text) {
-                          return 'Passwords do not match.';
-                        }
-                        return null;
-                      },
-                    ),
-                    if (_errorMessage != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Use at least 8 characters that you have not used before on Pasu.',
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
                       const SizedBox(height: PasuSpacing.md),
-                      PasuErrorView(
-                        title: 'Password not updated',
-                        message: _errorMessage!,
+                      PasuTextField(
+                        controller: _passwordController,
+                        label: 'New password',
+                        hintText: 'At least 8 characters',
+                        prefixIcon: Icons.lock_outline_rounded,
+                        obscureText: _obscure,
+                        textInputAction: TextInputAction.next,
+                        enabled: !_submitting,
+                        suffixIcon: IconButton(
+                          tooltip: _obscure ? 'Show password' : 'Hide password',
+                          icon: Icon(
+                            _obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                        ),
+                        validator: (value) {
+                          if ((value ?? '').length < 8) {
+                            return 'Use at least 8 characters.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: PasuSpacing.sm),
+                      PasuTextField(
+                        controller: _confirmController,
+                        label: 'Confirm new password',
+                        hintText: 'Repeat password',
+                        prefixIcon: Icons.lock_outline_rounded,
+                        obscureText: _obscure,
+                        textInputAction: TextInputAction.done,
+                        enabled: !_submitting,
+                        validator: (value) {
+                          if (value != _passwordController.text) {
+                            return 'Passwords do not match.';
+                          }
+                          return null;
+                        },
+                      ),
+                      if (_errorMessage != null) ...[
+                        const SizedBox(height: PasuSpacing.md),
+                        PasuErrorView(
+                          title: 'Password not updated',
+                          message: _errorMessage!,
+                        ),
+                      ],
+                      const SizedBox(height: PasuSpacing.lg),
+                      PasuButton(
+                        label: _submitting
+                            ? 'Saving password...'
+                            : 'Save new password',
+                        icon: Icons.check_circle_outline_rounded,
+                        fullWidth: true,
+                        isLoading: _submitting,
+                        onPressed: _submit,
                       ),
                     ],
-                    const SizedBox(height: PasuSpacing.lg),
-                    PasuButton(
-                      label: _submitting
-                          ? 'Saving password...'
-                          : 'Save new password',
-                      icon: Icons.check_circle_outline_rounded,
-                      fullWidth: true,
-                      isLoading: _submitting,
-                      onPressed: _submit,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

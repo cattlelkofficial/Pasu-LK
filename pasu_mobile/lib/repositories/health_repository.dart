@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/app_error.dart';
 import '../models/supabase_health_status.dart';
 import '../services/supabase_service.dart';
 
@@ -8,6 +11,7 @@ class HealthRepository {
   const HealthRepository(this._supabaseService);
 
   final SupabaseService _supabaseService;
+  static const Duration _probeTimeout = Duration(seconds: 12);
 
   Future<SupabaseHealthStatus> checkConnectivity() async {
     final config = _supabaseService.config;
@@ -34,7 +38,7 @@ class HealthRepository {
         checkedAt: checkedAt,
         errorMessage:
             _supabaseService.initializationError ??
-            'Supabase client failed to initialize.',
+            'Pasu marketplace service is unavailable.',
       );
     }
 
@@ -57,7 +61,7 @@ class HealthRepository {
           'platform_setting',
           params: {'setting_key': 'max_listing_images'},
         ),
-      ]);
+      ]).timeout(_probeTimeout);
 
       final listingResponse = results[0]! as PostgrestResponse<PostgrestList>;
       final supportEmailRaw = results[1];
@@ -77,6 +81,15 @@ class HealthRepository {
             : null,
         maxListingImages: (maxImagesRaw as num?)?.toInt(),
       );
+    } on TimeoutException {
+      return SupabaseHealthStatus(
+        isConfigured: true,
+        host: config.maskedHost,
+        isReachable: false,
+        hasActiveSession: client.auth.currentSession != null,
+        checkedAt: checkedAt,
+        errorMessage: 'Connection timed out while contacting Pasu.',
+      );
     } on PostgrestException catch (error) {
       return SupabaseHealthStatus(
         isConfigured: true,
@@ -84,7 +97,10 @@ class HealthRepository {
         isReachable: false,
         hasActiveSession: client.auth.currentSession != null,
         checkedAt: checkedAt,
-        errorMessage: error.message,
+        errorMessage: AppError.normalizePostgrestMessage(
+          error.message,
+          fallback: 'Unable to reach Pasu right now.',
+        ),
       );
     } catch (error) {
       return SupabaseHealthStatus(
@@ -93,7 +109,10 @@ class HealthRepository {
         isReachable: false,
         hasActiveSession: client.auth.currentSession != null,
         checkedAt: checkedAt,
-        errorMessage: error.toString(),
+        errorMessage: AppError.userMessage(
+          error,
+          fallback: 'Unable to reach Pasu right now.',
+        ),
       );
     }
   }

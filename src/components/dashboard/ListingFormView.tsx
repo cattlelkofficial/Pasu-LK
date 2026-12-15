@@ -4,6 +4,7 @@ import { ArrowUpRight, Check, CircleUserRound, ImagePlus, ShieldAlert, X } from 
 import { isProfileComplete, useAccount } from '@/auth'
 import { commonBreeds, districts } from '@/data'
 import { notify } from '@/lib/notify'
+import { formatUserError } from '@/lib/utils'
 import { createListing, getEditableListing, updateListing } from '@/services/marketplace'
 import { SearchableDropdown } from '@/components/FormControls'
 import { PageHeading } from '@/components/dashboard/DashboardShell'
@@ -89,7 +90,7 @@ export function AddOrEditListing({ editId }: { editId?: string }) {
       })
       .catch(reason => {
         if (active) {
-          setFormError(reason instanceof Error ? reason.message : 'Listing could not be loaded.')
+          setFormError(formatUserError(reason, 'Listing could not be loaded.'))
         }
       })
       .finally(() => {
@@ -110,7 +111,7 @@ export function AddOrEditListing({ editId }: { editId?: string }) {
     return (
       <Card className="mx-auto my-5 max-w-xl py-12 text-center shadow-xs">
         <CardContent className="flex flex-col items-center space-y-4">
-          <span className="grid size-13 place-items-center rounded-full bg-[#c8df71] text-[#214535]">
+          <span className="grid size-13 place-items-center rounded-2xl bg-[#E7EFEA] text-[#173F32]">
             <CircleUserRound className="size-6" />
           </span>
           <p className="eyebrow m-0">One more step</p>
@@ -147,7 +148,7 @@ export function AddOrEditListing({ editId }: { editId?: string }) {
     return (
       <Card className="mx-auto my-4 max-w-2xl py-14 text-center shadow-xs">
         <CardContent className="flex flex-col items-center space-y-4">
-          <span className="grid size-14 place-items-center rounded-full bg-[#c8df71] text-[#214535]">
+          <span className="grid size-14 place-items-center rounded-2xl bg-[#E7EFEA] text-[#173F32]">
             <Check className="size-6" />
           </span>
           <p className="eyebrow m-0">{submittedMode === 'draft' ? 'Saved' : 'On its way'}</p>
@@ -257,9 +258,7 @@ export function AddOrEditListing({ editId }: { editId?: string }) {
         'success',
       )
     } catch (error) {
-      setFormError(
-        error instanceof Error ? error.message : 'The listing could not be submitted.',
-      )
+      setFormError(formatUserError(error, 'The listing could not be submitted.'))
     } finally {
       setSubmitting(false)
     }
@@ -277,7 +276,7 @@ export function AddOrEditListing({ editId }: { editId?: string }) {
         title={edit ? 'Edit cattle listing.' : 'Add a new cattle listing.'}
       />
       {rejectionReason && (
-        <Alert variant="destructive" className="mb-5 border-l-4 border-l-[#c86d4d] bg-[#f8ece6]">
+        <Alert variant="destructive" className="mb-5 border-l-4 border-l-[#B43C25] bg-[#F5E0D9]">
           <ShieldAlert className="size-4" />
           <AlertTitle>Reviewer feedback</AlertTitle>
           <AlertDescription>{rejectionReason}</AlertDescription>
@@ -286,7 +285,7 @@ export function AddOrEditListing({ editId }: { editId?: string }) {
       <form className="grid gap-5" onSubmit={onSubmit}>
         <Card className="border-border/70 shadow-xs">
           <CardHeader className="flex flex-row items-start gap-3.5">
-            <span className="mt-0.5 text-xs font-bold text-[#c86d4d]">01</span>
+            <span className="mt-0.5 text-xs font-bold text-[#27634A]">01</span>
             <div>
               <CardTitle className="text-xl font-medium">Tell us about the cattle</CardTitle>
               <CardDescription>The details buyers use to find a good match.</CardDescription>
@@ -422,7 +421,7 @@ export function AddOrEditListing({ editId }: { editId?: string }) {
 
         <Card className="border-border/70 shadow-xs">
           <CardHeader className="flex flex-row items-start gap-3.5">
-            <span className="mt-0.5 text-xs font-bold text-[#c86d4d]">02</span>
+            <span className="mt-0.5 text-xs font-bold text-[#27634A]">02</span>
             <div>
               <CardTitle className="text-xl font-medium">Production &amp; health</CardTitle>
               <CardDescription>Clear information builds trust.</CardDescription>
@@ -514,7 +513,7 @@ export function AddOrEditListing({ editId }: { editId?: string }) {
 
         <Card className="border-border/70 shadow-xs">
           <CardHeader className="flex flex-row items-start gap-3.5">
-            <span className="mt-0.5 text-xs font-bold text-[#c86d4d]">03</span>
+            <span className="mt-0.5 text-xs font-bold text-[#27634A]">03</span>
             <div>
               <CardTitle className="text-xl font-medium">Add photographs</CardTitle>
               <CardDescription>
@@ -545,7 +544,7 @@ export function AddOrEditListing({ editId }: { editId?: string }) {
                   <div className="upload-preview-item rounded-md" key={img.id}>
                     <img src={img.image_url} alt="" />
                     {idx === 0 && (
-                      <Badge className="absolute bottom-1.5 left-1.5 bg-[#c8df71] text-[10px] text-[#214535]">
+                      <Badge className="absolute bottom-1.5 left-1.5 bg-[#E7EFEA] text-[10px] text-[#173F32]">
                         Cover
                       </Badge>
                     )}
@@ -562,7 +561,7 @@ export function AddOrEditListing({ editId }: { editId?: string }) {
                   <div className="upload-preview-item rounded-md" key={item.preview}>
                     <img src={item.preview} alt={item.file.name} />
                     {keptImages.length === 0 && idx === 0 && (
-                      <Badge className="absolute bottom-1.5 left-1.5 bg-[#c8df71] text-[10px] text-[#214535]">
+                      <Badge className="absolute bottom-1.5 left-1.5 bg-[#E7EFEA] text-[10px] text-[#173F32]">
                         Cover
                       </Badge>
                     )}

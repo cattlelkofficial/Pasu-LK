@@ -174,17 +174,17 @@ export function Notifications({
                 type="button"
                 key={String(row.id)}
                 onClick={() => void markRead(String(row.id))}
-                className={`flex w-full items-start gap-3.5 px-5 py-4 text-left transition-colors hover:bg-[#eef1df] ${
-                  row.is_read ? '' : 'bg-[#eef1df]/75'
+                className={`flex w-full items-start gap-3.5 px-5 py-4 text-left transition-colors hover:bg-[#EDF3EF] ${
+                  row.is_read ? '' : 'bg-[#E7EFEA]/75'
                 }`}
               >
-                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-[#e4eed0] text-[#214535]">
+                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-[#E7EFEA] text-[#173F32]">
                   <Bell className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1 space-y-1">
                   <span className="flex items-center gap-2">
                     <b className="text-sm font-semibold text-foreground">{String(row.title)}</b>
-                    {!row.is_read && <Badge className="bg-[#214535] text-[10px]">New</Badge>}
+                    {!row.is_read && <Badge className="bg-[#173F32] text-[10px]">New</Badge>}
                   </span>
                   <p className="text-xs text-muted-foreground">{String(row.message)}</p>
                   <small className="block text-[11px] text-muted-foreground">
@@ -494,12 +494,12 @@ export function Enquiries() {
         <Card className="conversation-list overflow-hidden border-border/70 py-0 shadow-xs">
           <CardHeader className="flex flex-row items-center justify-between border-b border-border/70 p-4">
             <div>
-              <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#c86d4d] uppercase">
+              <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#27634A] uppercase">
                 Your inbox
               </CardDescription>
               <CardTitle className="text-base">{conversations.length} conversations</CardTitle>
             </div>
-            <MessageCircle className="size-5 text-[#c86d4d]" />
+            <MessageCircle className="size-5 text-[#27634A]" />
           </CardHeader>
           <ScrollArea className="max-h-[500px]">
             {conversations.length ? (
@@ -520,7 +520,7 @@ export function Enquiries() {
                     }}
                   >
                     <Avatar>
-                      <AvatarFallback className="bg-[#edeade] font-bold text-[#214535]">
+                      <AvatarFallback className="bg-[#E7EFEA] font-bold text-[#173F32]">
                         {displayName.slice(0, 1).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
@@ -997,7 +997,7 @@ export function EnquiriesList() {
               return (
                 <div className="flex flex-wrap items-center gap-3.5 px-5 py-4" key={String(row.id)}>
                   <Avatar>
-                    <AvatarFallback className="bg-[#edeade] font-bold text-[#214535]">
+                    <AvatarFallback className="bg-[#E7EFEA] font-bold text-[#173F32]">
                       {partnerName.slice(0, 1).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>

@@ -304,7 +304,7 @@ export function Users({
                       <TableCell className="px-3 py-3">
                         <div className="flex items-center gap-2.5">
                           <Avatar size="sm">
-                            <AvatarFallback className="bg-[#edeade] font-bold text-[#214535]">
+                            <AvatarFallback className="bg-[#E7EFEA] font-bold text-[#173F32]">
                               {String(row.full_name || row.email || 'P')
                                 .slice(0, 1)
                                 .toUpperCase()}
@@ -504,7 +504,7 @@ export function AdminReports({
           <div className="divide-y divide-border/70">
             {rows.map(row => (
               <div className="flex items-start gap-4 px-5 py-4" key={row.id}>
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#edeade] text-[#c86d4d]">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#F5E0D9] text-[#B43C25]">
                   <Flag className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1 space-y-1.5">
@@ -717,7 +717,7 @@ export function Commission({
           <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
             <Card className="border-border/70 shadow-xs">
               <CardHeader>
-                <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#c86d4d] uppercase">
+                <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#27634A] uppercase">
                   Commission brackets
                 </CardDescription>
                 <CardTitle className="text-lg font-semibold">Rates shown at agreement</CardTitle>
@@ -783,7 +783,7 @@ export function Commission({
 
             <Card className="border-border/70 shadow-xs">
               <CardHeader>
-                <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#c86d4d] uppercase">
+                <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#27634A] uppercase">
                   Add bracket
                 </CardDescription>
                 <CardTitle className="text-lg font-semibold">New commission tier</CardTitle>
@@ -840,7 +840,7 @@ export function Commission({
           <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
             <Card className="border-border/70 shadow-xs">
               <CardHeader>
-                <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#c86d4d] uppercase">
+                <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#27634A] uppercase">
                   Platform settings
                 </CardDescription>
                 <CardTitle className="text-lg font-semibold">General configuration</CardTitle>
@@ -891,7 +891,7 @@ export function Commission({
 
             <Card className="border-border/70 shadow-xs">
               <CardHeader>
-                <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#c86d4d] uppercase">
+                <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#27634A] uppercase">
                   Audit trail
                 </CardDescription>
                 <CardTitle className="text-lg font-semibold">
@@ -1014,10 +1014,10 @@ export function VerificationQueue({
           if (row) void decide(row, 'rejected', reason)
         }}
       />
-      <Alert className="mb-6 border-l-4 border-l-[#c8df71] bg-[#e9f0d7]">
-        <BadgeCheck className="size-4 text-[#214535]" />
+      <Alert className="mb-6 border-l-4 border-l-[#27634A] bg-[#E7EFEA]">
+        <BadgeCheck className="size-4 text-[#173F32]" />
         <AlertTitle>{rows.length} sellers waiting for verification</AlertTitle>
-        <AlertDescription className="text-[#516351]">
+        <AlertDescription className="text-[#718078]">
           Approving sets the verified badge on every listing that seller owns.
         </AlertDescription>
       </Alert>
@@ -1037,7 +1037,7 @@ export function VerificationQueue({
               return (
                 <div className="flex items-start gap-4 px-5 py-4" key={row.id}>
                   <Avatar>
-                    <AvatarFallback className="bg-[#edeade] font-bold text-[#214535]">
+                    <AvatarFallback className="bg-[#E7EFEA] font-bold text-[#173F32]">
                       {(seller?.full_name || 'P').slice(0, 1).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
@@ -1132,10 +1132,10 @@ export function MyVerification() {
 
   return (
     <>
-      <PageHeading eyebrow="Seller verification" title="Get the verified badge." />
+      <PageHeading eyebrow="Seller review" title="Account verification." />
       <p className="mb-6 max-w-xl text-sm leading-relaxed text-muted-foreground">
-        Verified sellers show a badge on every listing. The owner checks your details before
-        approving, so buyers know the cattle and the person behind them are real.
+        Administrators review your account details before approval so the marketplace remains
+        accurate and trustworthy.
       </p>
       {error && (
         <Alert variant="destructive" className="mb-4">
@@ -1150,19 +1150,19 @@ export function MyVerification() {
       ) : (
         <div className="space-y-4">
           {verified && (
-            <Alert className="border-l-4 border-l-[#c8df71] bg-[#e9f0d7]">
-              <BadgeCheck className="size-4 text-[#214535]" />
-              <AlertTitle>You are a verified seller</AlertTitle>
-              <AlertDescription className="text-[#516351]">
-                Your listings carry the verified badge in the marketplace.
+            <Alert className="border-l-4 border-l-[#27634A] bg-[#E7EFEA]">
+              <BadgeCheck className="size-4 text-[#173F32]" />
+              <AlertTitle>Your seller account is approved</AlertTitle>
+              <AlertDescription className="text-[#718078]">
+                Your account identity is confirmed for Pasu administrators.
               </AlertDescription>
             </Alert>
           )}
           {request && pending && (
-            <Alert className="border-l-4 border-l-[#e0ba6c] bg-[#fbf5e6]">
-              <ShieldCheck className="size-4 text-[#8a5d22]" />
+            <Alert className="border-l-4 border-l-[#C2D7CA] bg-[#EDF3EF]">
+              <ShieldCheck className="size-4 text-[#173F32]" />
               <AlertTitle>Your request is under review</AlertTitle>
-              <AlertDescription className="space-y-1 text-[#78592b]">
+              <AlertDescription className="space-y-1 text-[#718078]">
                 <span className="block">
                   Sent {new Date(request.created_at).toLocaleDateString('en-LK')}. The owner will
                   approve or reject it.
@@ -1176,7 +1176,7 @@ export function MyVerification() {
             </Alert>
           )}
           {request && rejected && (
-            <Alert variant="destructive" className="border-l-4 border-l-[#c86d4d] bg-[#f8ece6]">
+            <Alert variant="destructive" className="border-l-4 border-l-[#B43C25] bg-[#F5E0D9]">
               <X className="size-4" />
               <AlertTitle>Your last request was not approved</AlertTitle>
               <AlertDescription className="space-y-1">
@@ -1190,7 +1190,7 @@ export function MyVerification() {
           {!verified && !pending && (
             <Card className="max-w-2xl border-border/70 shadow-xs">
               <CardHeader>
-                <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#c86d4d] uppercase">
+                <CardDescription className="text-[10px] font-bold tracking-[0.12em] text-[#27634A] uppercase">
                   Request verification
                 </CardDescription>
                 <CardTitle className="text-xl font-medium">Tell the owner what to check</CardTitle>
@@ -1276,7 +1276,7 @@ export function Profile({ embedded = false }: { embedded?: boolean } = {}) {
                 {account.profileImageUrl && (
                   <AvatarImage src={account.profileImageUrl} alt={account.name} />
                 )}
-                <AvatarFallback className="bg-[#c8df71] text-lg font-bold text-[#214535]">
+                <AvatarFallback className="bg-[#E7EFEA] text-lg font-bold text-[#173F32]">
                   {account.name.slice(0, 1).toUpperCase()}
                 </AvatarFallback>
               </Avatar>

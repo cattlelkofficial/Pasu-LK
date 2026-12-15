@@ -60,8 +60,8 @@ class PlaceholderDestinationScreen extends StatelessWidget {
             icon: icon,
             title: '$title — $phaseLabel',
             description:
-                'Navigation, theme tokens, and backend service contracts are ready. '
-                'This screen will be connected to live Supabase flows in $phaseLabel.',
+                'Navigation, theme tokens, and service contracts are ready. '
+                'This section will be connected to live Pasu features in $phaseLabel.',
             actionLabel: primaryActionLabel,
             onAction: primaryActionRoute != null
                 ? () => context.push(primaryActionRoute!)
@@ -74,12 +74,22 @@ class PlaceholderDestinationScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      'Planned capabilities',
-                      style: Theme.of(context).textTheme.titleMedium,
+                    Expanded(
+                      child: Text(
+                        'Planned capabilities',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
-                    const Spacer(),
-                    PasuBadge(label: phaseLabel, tone: PasuBadgeTone.success),
+                    const SizedBox(width: PasuSpacing.xs),
+                    Flexible(
+                      flex: 0,
+                      child: PasuBadge(
+                        label: phaseLabel,
+                        tone: PasuBadgeTone.success,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: PasuSpacing.sm),

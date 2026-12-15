@@ -3,8 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/app_config.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/cattle_repository.dart';
+import '../repositories/enquiries_repository.dart';
+import '../repositories/favourites_repository.dart';
 import '../repositories/health_repository.dart';
+import '../repositories/messaging_repository.dart';
+import '../repositories/notifications_repository.dart';
 import '../repositories/profile_repository.dart';
+import '../repositories/verification_repository.dart';
 import '../services/auth_service.dart';
 import '../services/local_storage_service.dart';
 import '../services/supabase_service.dart';
@@ -31,6 +36,26 @@ final healthRepositoryProvider = Provider<HealthRepository>(
 
 final cattleRepositoryProvider = Provider<CattleRepository>(
   (ref) => CattleRepository(ref.watch(supabaseServiceProvider)),
+);
+
+final favouritesRepositoryProvider = Provider<FavouritesRepository>(
+  (ref) => FavouritesRepository(ref.watch(supabaseServiceProvider)),
+);
+
+final enquiriesRepositoryProvider = Provider<EnquiriesRepository>(
+  (ref) => EnquiriesRepository(ref.watch(supabaseServiceProvider)),
+);
+
+final verificationRepositoryProvider = Provider<VerificationRepository>(
+  (ref) => VerificationRepository(ref.watch(supabaseServiceProvider)),
+);
+
+final messagingRepositoryProvider = Provider<MessagingRepository>(
+  (ref) => MessagingRepository(ref.watch(supabaseServiceProvider)),
+);
+
+final notificationsRepositoryProvider = Provider<NotificationsRepository>(
+  (ref) => NotificationsRepository(ref.watch(supabaseServiceProvider)),
 );
 
 final profileRepositoryProvider = Provider<ProfileRepository>(

@@ -129,11 +129,11 @@ export function AdminOverview({
               title="Marketplace records"
               labels={['Users', 'Listings', 'Active', 'Pending', 'Sold', 'Reports']}
               values={[data.users, data.listings, data.active, data.pending, data.sold, data.reports]}
-              sourceLabel={supabase ? 'Supabase' : 'Preview'}
+              sourceLabel={supabase ? 'Live' : 'Preview'}
             />
             <Card className="flex flex-col justify-between border-border/70 shadow-xs">
               <CardHeader>
-                <div className="mb-2 flex size-9 items-center justify-center rounded-lg bg-[#e9f0d7] text-[#214535]">
+                <div className="mb-2 flex size-9 items-center justify-center rounded-lg bg-[#E7EFEA] text-[#173F32]">
                   <ShieldCheck className="size-5" />
                 </div>
                 <CardTitle className="text-xl font-medium">Operational controls are live.</CardTitle>
@@ -311,11 +311,11 @@ export function Overview() {
                 data.activeTransactions,
                 data.completedTransactions,
               ]}
-              sourceLabel={supabase ? 'Supabase' : 'Preview'}
+              sourceLabel={supabase ? 'Live' : 'Preview'}
             />
             <Card className="flex flex-col justify-between border-border/70 shadow-xs">
               <CardHeader>
-                <div className="mb-2 flex size-9 items-center justify-center rounded-lg bg-[#e9f0d7] text-[#214535]">
+                <div className="mb-2 flex size-9 items-center justify-center rounded-lg bg-[#E7EFEA] text-[#173F32]">
                   <MessageCircle className="size-5" />
                 </div>
                 <CardTitle className="text-xl font-medium">Start buying or selling today.</CardTitle>

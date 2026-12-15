@@ -14,22 +14,27 @@ import type { ErrorInfo, FormEvent, ReactNode } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import {
   ArrowUpRight,
-  BadgeCheck,
+  Bookmark,
   ChevronDown,
   ChevronLeft,
   CircleUserRound,
+  Compass,
   Copy,
   Eye,
   EyeOff,
   Flag,
   HandCoins,
-  Heart,
+  Home as HomeIcon,
   Leaf,
+  MapPin,
   Menu,
   MessageCircle,
+  Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  Store,
   X,
 } from 'lucide-react'
 import './App.css'
@@ -87,33 +92,72 @@ import { ListingSkeletonGrid, MarketPagination } from './components/MarketplaceP
 import { useSavedListings } from './hooks/useSavedListings'
 import { SavedListingsProvider } from './components/SavedListingsProvider'
 import { notify } from './lib/notify'
+import { formatUserError } from './lib/utils'
+
+const BREED_CHIPS = [
+  'All',
+  'Jersey Cross',
+  'Friesian Cross',
+  'Ayrshire',
+  'Sahiwal',
+  'Local Cross',
+  'Sindhi',
+  'Murrah',
+] as const
+
+const FEATURED_DISTRICTS = [
+  'Kandy',
+  'Nuwara Eliya',
+  'Kurunegala',
+  'Matale',
+  'Badulla',
+  'Anuradhapura',
+] as const
 
 const isUUID = (value: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
 
-function Logo() {
+function Logo({ withSubtitle = false }: { withSubtitle?: boolean }) {
   return (
     <Link to="/" className="logo" aria-label="Pasu home">
       <span className="logo-mark">
-        <Leaf size={17} strokeWidth={2.5} />
+        <Leaf size={19} strokeWidth={2.25} />
       </span>
-      <span>Pasu</span>
+      <span className="logo-text-group">
+        <span>Pasu</span>
+        {withSubtitle && <span className="logo-subtitle">Sri Lanka Dairy Market</span>}
+      </span>
     </Link>
   )
 }
 
-function Navbar() {
+function Navbar({ activeDistrict }: { activeDistrict?: string }) {
   const [open, setOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const account = useAccount()
   const workspacePath = account?.role === 'admin' ? '/admin' : '/dashboard'
+  const sellTarget = account
+    ? account.role === 'admin'
+      ? '/admin'
+      : '/dashboard/add-listing'
+    : '/register'
+  const messagesTarget = account
+    ? account.role === 'admin'
+      ? '/admin'
+      : '/dashboard/messages'
+    : '/login'
+  const profileTarget = account
+    ? account.role === 'admin'
+      ? '/admin'
+      : '/dashboard/profile'
+    : '/login'
   const closeMenu = () => setOpen(false)
 
   return (
     <header className="nav-wrap">
       <nav className="nav container">
-        <Logo />
+        <Logo withSubtitle />
         <div className={`nav-links ${open ? 'is-open' : ''}`}>
           <Link
             className={location.pathname === '/' ? 'active' : ''}
@@ -124,14 +168,23 @@ function Navbar() {
           </Link>
           <Link
             className={
-              location.pathname.startsWith('/marketplace') || location.pathname.startsWith('/browse')
+              location.pathname.startsWith('/marketplace') ||
+              location.pathname.startsWith('/browse') ||
+              location.pathname.startsWith('/explore')
                 ? 'active'
                 : ''
             }
             to="/marketplace"
             onClick={closeMenu}
           >
-            Browse cattle
+            Explore
+          </Link>
+          <Link
+            className={location.pathname.startsWith('/dashboard/messages') ? 'active' : ''}
+            to={messagesTarget}
+            onClick={closeMenu}
+          >
+            Messages
           </Link>
           <Link
             className={location.pathname === '/how-it-works' ? 'active' : ''}
@@ -140,18 +193,11 @@ function Navbar() {
           >
             How it works
           </Link>
-          <Link
-            className={location.pathname === '/about' ? 'active' : ''}
-            to="/about"
-            onClick={closeMenu}
-          >
-            About
-          </Link>
           <div className="nav-mobile-actions">
             {account ? (
               <>
                 <Link to={workspacePath} className="button button-dark" onClick={closeMenu}>
-                  Open dashboard
+                  Profile &amp; Workspace
                 </Link>
                 <button
                   type="button"
@@ -168,7 +214,7 @@ function Navbar() {
             ) : (
               <>
                 <Link to="/login" className="button button-light" onClick={closeMenu}>
-                  Log in
+                  Sign in
                 </Link>
                 <Link to="/register" className="button button-dark" onClick={closeMenu}>
                   Register
@@ -178,28 +224,47 @@ function Navbar() {
           </div>
         </div>
         <div className="nav-actions">
+          <Link
+            to="/marketplace"
+            className="nav-district-chip"
+            title="Browse cattle by district"
+          >
+            <MapPin size={14} />
+            <span>{activeDistrict || 'All LK'}</span>
+          </Link>
+          <Link to={sellTarget} className="button button-dark button-sm">
+            <Plus size={16} />
+            <span>List cattle</span>
+          </Link>
           {account ? (
-            <Link to={workspacePath} className="nav-login">
-              My workspace
+            <Link to={profileTarget} className="nav-login">
+              Profile
             </Link>
           ) : (
             <Link to="/login" className="nav-login">
-              Log in
+              Sign in
             </Link>
           )}
-          <Link to={account ? workspacePath : '/register'} className="button button-dark">
-            {account ? 'Open dashboard' : 'Register'}
-          </Link>
         </div>
-        <button
-          type="button"
-          className="icon-button mobile-menu"
-          onClick={() => setOpen(previous => !previous)}
-          aria-label="Toggle menu"
-          aria-expanded={open}
-        >
-          {open ? <X size={21} /> : <Menu size={21} />}
-        </button>
+        <div className="nav-mobile-top">
+          <Link
+            to="/marketplace"
+            className="nav-district-chip mobile-menu"
+            style={{ width: 'auto', padding: '0 10px' }}
+          >
+            <MapPin size={13} />
+            <span>{activeDistrict || 'All LK'}</span>
+          </Link>
+          <button
+            type="button"
+            className="mobile-menu"
+            onClick={() => setOpen(previous => !previous)}
+            aria-label="Toggle menu"
+            aria-expanded={open}
+          >
+            {open ? <X size={19} /> : <Menu size={19} />}
+          </button>
+        </div>
       </nav>
       {account?.isSuspended && (
         <div className="suspended-banner" role="alert">
@@ -212,6 +277,76 @@ function Navbar() {
         </div>
       )}
     </header>
+  )
+}
+
+function MobileBottomDock() {
+  const { pathname } = useLocation()
+  const account = useAccount()
+  if (pathname.startsWith('/dashboard') || pathname.startsWith('/admin')) return null
+
+  const messagesTarget = account
+    ? account.role === 'admin'
+      ? '/admin'
+      : '/dashboard/messages'
+    : '/login'
+  const sellTarget = account
+    ? account.role === 'admin'
+      ? '/admin'
+      : '/dashboard/add-listing'
+    : '/register'
+  const profileTarget = account
+    ? account.role === 'admin'
+      ? '/admin'
+      : '/dashboard/profile'
+    : '/login'
+
+  const isHome = pathname === '/'
+  const isExplore =
+    pathname.startsWith('/marketplace') ||
+    pathname.startsWith('/browse') ||
+    pathname.startsWith('/explore')
+  const isMessages = pathname.startsWith('/dashboard/messages')
+  const isProfile =
+    pathname.startsWith('/dashboard/profile') ||
+    pathname === '/login' ||
+    pathname === '/register'
+
+  return (
+    <nav className="pasu-bottom-dock" aria-label="Primary navigation">
+      <div className="pasu-bottom-dock-inner">
+        <Link to="/" className={`pasu-dock-item ${isHome ? 'active' : ''}`}>
+          <span className="pasu-dock-item-pill">
+            <HomeIcon size={19} />
+          </span>
+          <span>Home</span>
+        </Link>
+        <Link to="/marketplace" className={`pasu-dock-item ${isExplore ? 'active' : ''}`}>
+          <span className="pasu-dock-item-pill">
+            <Compass size={19} />
+          </span>
+          <span>Explore</span>
+        </Link>
+        <Link to={sellTarget} className="pasu-dock-center" aria-label="List cattle">
+          <span className="pasu-dock-fab">
+            <Plus size={22} strokeWidth={2.5} />
+          </span>
+          <span>List Cattle</span>
+        </Link>
+        <Link to={messagesTarget} className={`pasu-dock-item ${isMessages ? 'active' : ''}`}>
+          <span className="pasu-dock-item-pill">
+            <MessageCircle size={19} />
+          </span>
+          <span>Messages</span>
+        </Link>
+        <Link to={profileTarget} className={`pasu-dock-item ${isProfile ? 'active' : ''}`}>
+          <span className="pasu-dock-item-pill">
+            <CircleUserRound size={19} />
+          </span>
+          <span>Profile</span>
+        </Link>
+      </div>
+    </nav>
   )
 }
 
@@ -278,91 +413,66 @@ function Footer() {
   )
 }
 
-function TrustStrip() {
-  return (
-    <div className="trust-strip">
-      <div className="container trust-items">
-        <div>
-          <ShieldCheck size={20} />
-          <span>
-            <b>Verified listings</b>
-            <small>Every detail checked</small>
-          </span>
-        </div>
-        <div>
-          <MessageCircle size={20} />
-          <span>
-            <b>Talk directly</b>
-            <small>No middlemen, no runaround</small>
-          </span>
-        </div>
-        <div>
-          <Leaf size={20} />
-          <span>
-            <b>Built for dairy</b>
-            <small>Information that matters</small>
-          </span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function CattleCard({ cow }: { cow: Cattle }) {
+function CattleCard({
+  cow,
+  layout = 'grid',
+}: {
+  cow: Cattle
+  layout?: 'grid' | 'horizontal'
+}) {
   const { isSaved, toggleSaved } = useSavedListings()
   const saved = isSaved(cow.id)
 
   return (
-    <Card className="cattle-card" hoverable={false} bordered={false}>
+    <Card
+      className={`cattle-card ${layout === 'horizontal' ? 'cattle-card-horizontal' : ''}`}
+      hoverable={false}
+      bordered={false}
+    >
       <Link to={`/cattle/${cow.id}`} className="card-image-wrap">
         {cow.image ? (
           <img src={cow.image} alt={cow.title} loading="lazy" />
         ) : (
           <span className="card-image-placeholder">
-            <Leaf size={26} />
-            <small>Photos coming soon</small>
+            <Leaf size={24} />
+            <small>{cow.breed}</small>
           </span>
         )}
-        {cow.sellerVerified && (
-          <Badge className="verified-badge" variant="unstyled" size="unstyled" shape="unstyled">
-            <BadgeCheck size={14} /> Verified
-          </Badge>
-        )}
       </Link>
-      <Tooltip asChild content={saved ? 'Remove from saved' : 'Save this listing'} side="left">
+      <Tooltip asChild content={saved ? 'Remove bookmark' : 'Save listing'} side="left">
         <motion.button
           type="button"
-          whileTap={{ scale: 0.84 }}
-          animate={saved ? { scale: [1, 1.28, 1] } : { scale: 1 }}
-          transition={{ duration: 0.28 }}
+          whileTap={{ scale: 0.88 }}
+          animate={saved ? { scale: [1, 1.2, 1] } : { scale: 1 }}
+          transition={{ duration: 0.22 }}
           className={`save-button ${saved ? 'saved' : ''}`}
           onClick={() => {
             void toggleSaved(cow)
           }}
-          aria-label={saved ? 'Remove from saved' : 'Save listing'}
+          aria-label={saved ? 'Remove bookmark' : 'Save listing'}
           aria-pressed={saved}
         >
-          <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
+          <Bookmark size={17} fill={saved ? 'currentColor' : 'none'} />
         </motion.button>
       </Tooltip>
       <div className="card-content">
-        <div className="card-location">
-          {cow.district} · {cow.city}
-        </div>
         <Link to={`/cattle/${cow.id}`}>
           <h3>{cow.title}</h3>
         </Link>
-        <div className="card-specs">
-          <span>{cow.breed}</span>
-          <span>{cow.gender}</span>
-          <span>{formatAge(cow.age, cow.ageMonths)}</span>
+        <div className="card-specs-line">
+          {cow.breed} · {cow.gender} · {formatAge(cow.age, cow.ageMonths)}
         </div>
-        <div className="card-footer">
-          <div>
-            <span className="milk-yield">{cow.dailyYield}L</span>
-            <small>daily milk</small>
-          </div>
+        <div className="card-price-row">
           <strong>{formatLkr(cow.price)}</strong>
+          {cow.dailyYield > 0 && (
+            <span className="yield-pill">{cow.dailyYield}L / day</span>
+          )}
+        </div>
+        <div className="card-location-row">
+          <MapPin size={13} />
+          <span>
+            {cow.city}, {cow.district}
+          </span>
         </div>
       </div>
     </Card>
@@ -373,232 +483,284 @@ function Home() {
   const navigate = useNavigate()
   const account = useAccount()
   const [search, setSearch] = useState('')
-  const [featured, setFeatured] = useState<Cattle[] | null>(() => (supabase ? null : cattle.slice(0, 3)))
+  const [selectedBreed, setSelectedBreed] = useState<string>('All')
+  const [allListings, setAllListings] = useState<Cattle[] | null>(() => (supabase ? null : cattle))
   const [featuredError, setFeaturedError] = useState('')
+  const [refreshTick, setRefreshTick] = useState(0)
 
   useEffect(() => {
     if (!supabase) return
     let active = true
     fetchApprovedCattle()
       .then(rows => {
-        if (active) setFeatured((rows ?? cattle).slice(0, 3))
+        if (active) {
+          setAllListings(rows ?? [])
+          setFeaturedError('')
+        }
       })
       .catch(reason => {
         if (active) {
-          setFeatured([])
-          setFeaturedError(
-            reason instanceof Error ? reason.message : 'Featured cattle could not be loaded.',
-          )
+          setAllListings([])
+          setFeaturedError(formatUserError(reason, 'Featured cattle could not be loaded.'))
         }
       })
     return () => {
       active = false
     }
-  }, [])
+  }, [refreshTick])
 
-  const heroImage = featured?.[0]?.image || '/cattle/jersey-close.jpg'
-  const heroTitle = featured?.[0]?.title || 'Sri Lankan dairy cattle'
-  const sellPath = account ? (account.role === 'admin' ? '/admin' : '/dashboard/add-listing') : '/register'
+  const isFiltering = Boolean(search.trim()) || selectedBreed !== 'All'
+  const filteredListings = useMemo(() => {
+    const source = allListings || []
+    const q = search.trim().toLowerCase()
+    return source.filter(item => {
+      if (selectedBreed !== 'All' && item.breed.toLowerCase() !== selectedBreed.toLowerCase()) {
+        return false
+      }
+      if (
+        q &&
+        !`${item.title} ${item.breed} ${item.city} ${item.district}`.toLowerCase().includes(q)
+      ) {
+        return false
+      }
+      return true
+    })
+  }, [allListings, search, selectedBreed])
+
+  const featuredListings = isFiltering ? filteredListings : filteredListings.slice(0, 4)
+  const recentListings = isFiltering ? [] : filteredListings.slice(4, 10)
+  const sellCtaTarget = !account
+    ? '/login'
+    : account.role === 'admin'
+      ? '/admin'
+      : '/dashboard/add-listing'
+  const sellCtaLabel = !account ? 'Sign in' : 'List cattle'
+  const sellHubTarget = !account
+    ? '/login'
+    : account.role === 'admin'
+      ? '/admin'
+      : '/dashboard/listings'
+  const exploreQueryUrl = useMemo(() => {
+    const params = new URLSearchParams()
+    if (search.trim()) params.set('q', search.trim())
+    if (selectedBreed !== 'All') params.set('breed', selectedBreed)
+    const str = params.toString()
+    return str ? `/marketplace?${str}` : '/marketplace'
+  }, [search, selectedBreed])
 
   return (
     <>
       <Navbar />
-      <main>
-        <section className="hero">
-          <div className="container hero-grid">
-            <div className="hero-copy">
-              <p className="eyebrow">
-                <span className="eyebrow-dot" /> Sri Lanka’s cattle marketplace
-              </p>
-              <h1>
-                Find the right cattle.
-                <br />
-                <em>Grow your dairy.</em>
-              </h1>
-              <p className="hero-lede">
-                Discover quality dairy cattle across Sri Lanka. Compare clearly, connect directly
-                with farmers, and make your next good decision.
-              </p>
-              <form
-                className="hero-search"
-                onSubmit={event => {
-                  event.preventDefault()
-                  navigate(`/marketplace${search.trim() ? `?q=${encodeURIComponent(search.trim())}` : ''}`)
-                }}
-              >
-                <Search size={18} />
-                <input
-                  value={search}
-                  onChange={event => setSearch(event.target.value)}
-                  placeholder="Search by breed, district or name"
-                  aria-label="Search cattle by breed, district or name"
-                />
-                <button type="submit" aria-label="Search cattle">
-                  <ArrowUpRight size={17} />
+      <main className="pasu-home pasu-public-main">
+        <div className="container">
+          <form
+            className="home-search-row"
+            onSubmit={event => {
+              event.preventDefault()
+              navigate(exploreQueryUrl)
+            }}
+          >
+            <div className="home-search-box">
+              <Search size={19} />
+              <input
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                placeholder="Search breed or district"
+                aria-label="Search breed or district"
+              />
+              {search ? (
+                <button
+                  type="button"
+                  className="home-search-clear"
+                  aria-label="Clear search"
+                  onClick={() => setSearch('')}
+                >
+                  <X size={17} />
                 </button>
-              </form>
-              <div className="hero-actions">
-                <Link className="button button-accent" to="/marketplace">
-                  Browse cattle <ArrowUpRight size={17} />
-                </Link>
-                <Link className="text-link" to={sellPath}>
-                  Sell your cattle <ArrowUpRight size={16} />
-                </Link>
-              </div>
-              <div className="hero-proof">
-                <div className="avatar-stack">
-                  <span>R</span>
-                  <span>M</span>
-                  <span>S</span>
-                </div>
-                <span>
-                  <b>1,200+ farmers</b>
-                  <small>already finding better matches</small>
-                </span>
-              </div>
+              ) : (
+                <button
+                  type="submit"
+                  className="home-search-go"
+                  aria-label="Full search"
+                >
+                  <ArrowUpRight size={18} />
+                </button>
+              )}
             </div>
-            <div className="hero-visual">
-              <img src={heroImage} alt={heroTitle} />
-              <div className="hero-note">
-                <span className="note-line" />
-                <span>
-                  <b>Selected with care</b>
-                  <small>
-                    {featured && featured.length > 0
-                      ? 'Verified listings from Pasu'
-                      : 'Direct from Sri Lankan dairy farms'}
-                  </small>
+            <Link
+              to={exploreQueryUrl}
+              className={`home-filter-trigger ${isFiltering ? 'has-active' : ''}`}
+              aria-label="Filters"
+              title="Filters"
+            >
+              <SlidersHorizontal size={19} />
+              {isFiltering && (
+                <span className="home-filter-count">
+                  {(search.trim() ? 1 : 0) + (selectedBreed !== 'All' ? 1 : 0)}
                 </span>
-              </div>
-              <div className="hero-stamp">
-                <span>PA</span>
-                <small>SU</small>
-              </div>
-            </div>
+              )}
+            </Link>
+          </form>
+
+          <div className="breed-chip-strip" role="group" aria-label="Filter by breed">
+            {BREED_CHIPS.map(breed => (
+              <button
+                type="button"
+                key={breed}
+                className={`breed-chip ${selectedBreed === breed ? 'selected' : ''}`}
+                onClick={() => setSelectedBreed(breed)}
+              >
+                {breed}
+              </button>
+            ))}
           </div>
-        </section>
 
-        <TrustStrip />
-
-        <section className="section">
-          <div className="container">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow">A good place to start</p>
-                <h2>
-                  Find your next
-                  <br />
-                  <em>best herd member.</em>
-                </h2>
-              </div>
-              <Link className="text-link" to="/marketplace">
-                See all cattle <ArrowUpRight size={16} />
-              </Link>
+          <section className="pasu-section">
+            <div className="pasu-section-header">
+              <h2>
+                {isFiltering
+                  ? `Matching Cattle (${filteredListings.length})`
+                  : 'Featured Cattle'}
+              </h2>
+              {isFiltering ? (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    setSearch('')
+                    setSelectedBreed('All')
+                  }}
+                >
+                  Clear
+                </button>
+              ) : (
+                <Link className="text-link" to={exploreQueryUrl}>
+                  See all <ArrowUpRight size={15} />
+                </Link>
+              )}
             </div>
-            {featured === null ? (
-              <ListingSkeletonGrid count={3} />
-            ) : featured.length ? (
+
+            {allListings === null ? (
+              <ListingSkeletonGrid count={4} />
+            ) : featuredListings.length ? (
               <div className="cattle-grid">
-                {featured.map(cow => (
+                {featuredListings.map(cow => (
                   <CattleCard key={cow.id} cow={cow} />
                 ))}
               </div>
             ) : (
               <div className="empty-state">
                 <Leaf size={28} />
-                <h3>{featuredError ? 'Listings temporarily unavailable' : 'No approved cattle yet'}</h3>
+                <h3>
+                  {featuredError
+                    ? 'Could not load listings'
+                    : isFiltering
+                      ? 'No matching cattle'
+                      : 'No live listings yet'}
+                </h3>
                 <p>
                   {featuredError ||
-                    'New cattle listings will appear here as soon as they are submitted and approved.'}
+                    (isFiltering
+                      ? 'No listings match the current filters.'
+                      : 'Approved cattle listings will appear here once published.')}
                 </p>
                 <div className="empty-state-actions">
-                  <Link className="button button-dark" to={sellPath}>
-                    List your cattle
-                  </Link>
-                  <Link className="button button-light" to="/marketplace">
-                    Browse marketplace
-                  </Link>
+                  {isFiltering ? (
+                    <button
+                      type="button"
+                      className="button button-light"
+                      onClick={() => {
+                        setSearch('')
+                        setSelectedBreed('All')
+                      }}
+                    >
+                      Reset filters
+                    </button>
+                  ) : (
+                    <Link className="button button-dark" to="/marketplace">
+                      Explore
+                    </Link>
+                  )}
                 </div>
               </div>
             )}
-          </div>
-        </section>
+          </section>
 
-        <section className="district-section">
-          <div className="container district-grid">
-            <div>
-              <p className="eyebrow">From farm to farm</p>
-              <h2>
-                Good cattle,
-                <br />
-                <em>close to home.</em>
-              </h2>
-              <p className="body-copy">
-                Pasu brings together farmers and buyers from every corner of the island, so you can
-                find cattle that fit your land, your climate, and your plans.
-              </p>
+          {recentListings.length > 0 && (
+            <section className="pasu-section">
+              <div className="pasu-section-header">
+                <h2>Recent Listings</h2>
+                <Link className="text-link" to={exploreQueryUrl}>
+                  Explore <ArrowUpRight size={15} />
+                </Link>
+              </div>
+              <div className="recent-list">
+                {recentListings.map(cow => (
+                  <CattleCard key={cow.id} cow={cow} layout="horizontal" />
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="pasu-section">
+            <div className="pasu-section-header">
+              <h2>Browse by District</h2>
               <Link className="text-link" to="/marketplace">
-                Explore by district <ArrowUpRight size={16} />
+                All 25 <ArrowUpRight size={15} />
               </Link>
             </div>
-            <div className="district-list">
-              {['Kurunegala', 'Kandy', 'Nuwara Eliya', 'Anuradhapura', 'Matale', 'Badulla'].map(
-                (district, index) => (
-                  <Link
-                    to={`/marketplace?district=${encodeURIComponent(district)}`}
-                    key={district}
-                  >
-                    <span>0{index + 1}</span>
-                    <b>{district}</b>
-                    <ArrowUpRight size={16} />
-                  </Link>
-                ),
+            <div className="district-quick-strip">
+              {FEATURED_DISTRICTS.map(district => (
+                <Link
+                  key={district}
+                  to={`/marketplace?district=${encodeURIComponent(district)}`}
+                  className="district-quick-pill"
+                >
+                  <MapPin size={14} />
+                  <span>{district}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <div className="home-bottom-stack">
+            <div className="sell-banner-card">
+              <Link to={sellHubTarget} className="sell-banner-left">
+                <span className="sell-banner-icon">
+                  <Store size={22} />
+                </span>
+                <h3>Sell on Pasu</h3>
+              </Link>
+              <Link to={sellCtaTarget} className="button button-accent button-sm">
+                {sellCtaLabel}
+              </Link>
+            </div>
+
+            <div className="status-strip-card">
+              <div className="status-strip-left">
+                <span className="status-pill-live">
+                  {supabase ? 'Live connected' : 'Preview mode'}
+                </span>
+                <span className="status-strip-summary">
+                  {allListings === null
+                    ? 'Connecting to Pasu...'
+                    : `${allListings.length} cattle listings live`}
+                </span>
+              </div>
+              {supabase && (
+                <button
+                  type="button"
+                  className="nav-bell-btn"
+                  aria-label="Refresh listings"
+                  title="Refresh listings"
+                  onClick={() => setRefreshTick(n => n + 1)}
+                >
+                  <RefreshCw size={16} />
+                </button>
               )}
             </div>
           </div>
-        </section>
-
-        <section className="how-section">
-          <div className="container">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow">A better way to buy</p>
-                <h2>
-                  From looking
-                  <br />
-                  <em>to knowing.</em>
-                </h2>
-              </div>
-              <p className="body-copy">
-                The details are here, the seller is one click away,
-                <br />
-                and the decision stays yours.
-              </p>
-            </div>
-            <div className="steps">
-              <div>
-                <span>01</span>
-                <h3>Discover</h3>
-                <p>Search verified cattle by the things that matter to your farm.</p>
-              </div>
-              <div>
-                <span>02</span>
-                <h3>Compare</h3>
-                <p>See health, yield, age and price side by side.</p>
-              </div>
-              <div>
-                <span>03</span>
-                <h3>Connect</h3>
-                <p>Message the farmer privately inside Pasu with zero middlemen.</p>
-              </div>
-              <div>
-                <span>04</span>
-                <h3>Decide</h3>
-                <p>Arrange an inspection, submit an offer, and make it your own.</p>
-              </div>
-            </div>
-          </div>
-        </section>
+        </div>
       </main>
       <Footer />
     </>
@@ -1079,22 +1241,36 @@ function Marketplace() {
 
   return (
     <>
-      <Navbar />
-      <main className="marketplace-page">
+      <Navbar activeDistrict={urlFilters.district} />
+      <main className="marketplace-page pasu-public-main">
         <div className="container">
           <div className="market-hero">
             <div>
-              <p className="eyebrow">The Pasu marketplace</p>
-              <h1>
-                Explore cattle.
-                <br />
-                <em>Find your next one.</em>
-              </h1>
+              <h1>Explore</h1>
             </div>
             <p className="market-intro">
-              Every approved listing in one place. Search by district, breed, price, age or daily
-              milk yield, then message the farmer directly inside Pasu.
+              Browse dairy cattle across Sri Lanka by breed, district, price, age, and daily milk yield.
             </p>
+          </div>
+          <div
+            className="breed-chip-strip"
+            style={{ paddingTop: 0, marginBottom: 14 }}
+            role="group"
+            aria-label="Quick breed filter"
+          >
+            {BREED_CHIPS.map(breed => {
+              const selected = breed === 'All' ? !urlFilters.breed : urlFilters.breed === breed
+              return (
+                <button
+                  type="button"
+                  key={breed}
+                  className={`breed-chip ${selected ? 'selected' : ''}`}
+                  onClick={() => setFilter('breed', breed === 'All' ? '' : breed)}
+                >
+                  {breed}
+                </button>
+              )
+            })}
           </div>
           {catalogError && (
             <Alert className="catalog-alert">
@@ -1151,7 +1327,7 @@ function Marketplace() {
                 size="unstyled"
                 shape="unstyled"
                 withDot
-                dotColor="#c86d4d"
+                dotColor="#27634A"
               >
                 Live catalog
               </Badge>
@@ -1217,7 +1393,7 @@ function Detail() {
       })
       .catch(reason => {
         if (active) {
-          setError(reason instanceof Error ? reason.message : 'This listing could not be loaded.')
+          setError(formatUserError(reason, 'This listing could not be loaded.'))
         }
       })
       .finally(() => {
@@ -1247,7 +1423,7 @@ function Detail() {
     return (
       <>
         <Navbar />
-        <main className="detail-page">
+        <main className="detail-page pasu-public-main">
           <div className="container">
             <div className="dashboard-loading">Loading cattle details…</div>
           </div>
@@ -1261,7 +1437,7 @@ function Detail() {
     return (
       <>
         <Navbar />
-        <main className="simple-page">
+        <main className="simple-page pasu-public-main">
           <div className="container">
             <p className="eyebrow">Cattle details</p>
             <h1>{error || 'Listing not found'}</h1>
@@ -1302,7 +1478,7 @@ function Detail() {
     } catch (issue) {
       notify(
         'Could not send offer',
-        issue instanceof Error ? issue.message : 'Try again in a moment.',
+        formatUserError(issue, 'Try again in a moment.'),
         'destructive',
       )
     } finally {
@@ -1319,7 +1495,7 @@ function Detail() {
     } catch (issue) {
       notify(
         'Could not submit report',
-        issue instanceof Error ? issue.message : 'Try again in a moment.',
+        formatUserError(issue, 'Try again in a moment.'),
         'destructive',
       )
     } finally {
@@ -1330,7 +1506,7 @@ function Detail() {
   return (
     <>
       <Navbar />
-      <main className="detail-page">
+      <main className="detail-page pasu-public-main">
         <div className="container">
           <button
             type="button"
@@ -1398,7 +1574,10 @@ function Detail() {
             <div className="detail-copy">
               <div className="detail-top-meta">
                 <div className="card-location">
-                  {cow.district} · {cow.city}
+                  <MapPin size={13} />
+                  <span>
+                    {cow.city}, {cow.district}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -1407,17 +1586,12 @@ function Detail() {
                     void toggleSaved(cow)
                   }}
                 >
-                  <Heart size={15} fill={saved ? 'currentColor' : 'none'} />
+                  <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} />
                   {saved ? 'Saved' : 'Save'}
                 </button>
               </div>
               <div className="detail-title-row">
                 <h1>{cow.title}</h1>
-                {cow.sellerVerified && (
-                  <span className="verified-badge static">
-                    <BadgeCheck size={14} /> Verified
-                  </span>
-                )}
               </div>
               <p className="detail-description">{cow.description}</p>
               <div className="detail-price">
@@ -1476,11 +1650,6 @@ function Detail() {
                 <div>
                   <small>Listed by</small>
                   <b>{cow.seller}</b>
-                  {cow.sellerVerified && (
-                    <span>
-                      <BadgeCheck size={13} /> Verified seller
-                    </span>
-                  )}
                 </div>
               </div>
 
@@ -1616,7 +1785,7 @@ function SimplePage({ title, children }: { title: ReactNode; children?: ReactNod
   return (
     <>
       <Navbar />
-      <main className="simple-page">
+      <main className="simple-page pasu-public-main">
         <div className="container">
           <p className="eyebrow">Pasu</p>
           <h1>{title}</h1>
@@ -2090,11 +2259,7 @@ function Auth({ register = false }: { register?: boolean }) {
         navigate(loginState?.from || '/dashboard', { replace: true })
       }
     } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : 'We could not complete that request. Please try again.',
-      )
+      setError(formatUserError(reason, 'We could not complete that request. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -2114,7 +2279,7 @@ function Auth({ register = false }: { register?: boolean }) {
   return (
     <>
       <Navbar />
-      <main className="auth-page">
+      <main className="auth-page pasu-public-main">
         {toast && (
           <div className={`auth-toast ${toast.tone}`} role={toast.tone === 'error' ? 'alert' : 'status'}>
             <span className="auth-toast-mark">
@@ -2365,7 +2530,7 @@ function ForgotPassword() {
         'If that address has a Pasu account, a reset link is on its way. Check your inbox and spam folder.',
       )
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The reset email could not be sent.')
+      setError(formatUserError(reason, 'The reset email could not be sent.'))
     } finally {
       setBusy(false)
     }
@@ -2373,7 +2538,7 @@ function ForgotPassword() {
   return (
     <>
       <Navbar />
-      <main className="auth-page">
+      <main className="auth-page pasu-public-main">
         <div className="auth-card">
           <span className="auth-icon">
             <CircleUserRound size={25} />
@@ -2440,9 +2605,10 @@ function ResetPassword() {
       navigate('/dashboard', { replace: true })
     } catch (reason) {
       setError(
-        reason instanceof Error
-          ? reason.message
-          : 'Your password could not be updated. Open the newest link in your email and try again.',
+        formatUserError(
+          reason,
+          'Your password could not be updated. Open the newest link in your email and try again.',
+        ),
       )
     } finally {
       setBusy(false)
@@ -2451,7 +2617,7 @@ function ResetPassword() {
   return (
     <>
       <Navbar />
-      <main className="auth-page">
+      <main className="auth-page pasu-public-main">
         <div className="auth-card">
           <span className="auth-icon">
             <CircleUserRound size={25} />
@@ -2505,7 +2671,7 @@ function ResetPassword() {
 
 const ROUTE_TITLES: Array<[RegExp, string]> = [
   [/^\/$/, 'PasuLK'],
-  [/^\/(marketplace|browse)/, 'Browse Dairy Cattle — PasuLK'],
+  [/^\/(marketplace|browse|explore)/, 'Explore Cattle — PasuLK'],
   [/^\/cattle\//, 'Cattle Listing — PasuLK'],
   [/^\/login/, 'Log In — PasuLK'],
   [/^\/register/, 'Create Account — PasuLK'],
@@ -2539,7 +2705,7 @@ function DashboardRouteFallback() {
         display: 'grid',
         placeItems: 'center',
         padding: '48px 24px',
-        color: '#214535',
+        color: '#173F32',
         fontSize: '14px',
         fontWeight: 500,
       }}
@@ -2629,6 +2795,7 @@ function App() {
                 <Route path="/" element={<Home />} />
                 <Route path="/marketplace" element={<Marketplace />} />
                 <Route path="/browse" element={<Marketplace />} />
+                <Route path="/explore" element={<Marketplace />} />
                 <Route path="/cattle/:id" element={<Detail />} />
                 <Route path="/login" element={<Auth />} />
                 <Route path="/register" element={<Auth register />} />
@@ -2659,6 +2826,7 @@ function App() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </PageTransition>
+            <MobileBottomDock />
           </AppErrorBoundary>
           <Toaster position="top-right" />
         </SavedListingsProvider>

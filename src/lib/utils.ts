@@ -69,3 +69,38 @@ export function throttle<T extends (...args: any[]) => void>(func: T, limit: num
   };
 }
 
+const BACKEND_LEAK_PATTERN =
+  /supabase|postgrest|postgres|pgrst|sqlstate|\.supabase\.co/i;
+
+/**
+ * Normalizes backend and validation errors into safe user-facing copy without
+ * leaking infrastructure identifiers or raw database codes.
+ */
+export function formatUserError(
+  error: unknown,
+  fallback = "Something went wrong. Please try again."
+): string {
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? String((error as { code?: unknown }).code || "")
+      : "";
+  if (code === "PGRST116") {
+    return "That record could not be found or you do not have permission to change it.";
+  }
+
+  const raw =
+    error instanceof Error
+      ? error.message
+      : typeof error === "object" && error !== null && "message" in error
+        ? String((error as { message?: unknown }).message || "")
+        : typeof error === "string"
+          ? error
+          : "";
+
+  const message = raw.trim();
+  if (!message) return fallback;
+  if (BACKEND_LEAK_PATTERN.test(message)) return fallback;
+  return message;
+}
+
+

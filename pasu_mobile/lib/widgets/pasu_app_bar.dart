@@ -4,7 +4,7 @@ import '../theme/pasu_colors.dart';
 import '../theme/pasu_spacing.dart';
 import '../theme/pasu_typography.dart';
 
-/// Native Android Material 3 top app bar featuring the restrained Pasu brand mark.
+/// Crisp Material 3 top app bar with Pasu's brand mark and refined typography.
 class PasuAppBar extends StatelessWidget implements PreferredSizeWidget {
   const PasuAppBar({
     super.key,
@@ -24,37 +24,45 @@ class PasuAppBar extends StatelessWidget implements PreferredSizeWidget {
   final PreferredSizeWidget? bottom;
 
   @override
-  Size get preferredSize =>
-      Size.fromHeight(kToolbarHeight + (bottom?.preferredSize.height ?? 0));
+  Size get preferredSize => Size.fromHeight(
+    (kToolbarHeight + 4) + (bottom?.preferredSize.height ?? 1),
+  );
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hasBackButton =
+        leading != null || (ModalRoute.of(context)?.canPop ?? false);
 
     return AppBar(
+      toolbarHeight: kToolbarHeight + 4,
       leading: leading,
-      titleSpacing: leading == null ? PasuSpacing.md : 4,
+      titleSpacing: hasBackButton ? 4 : PasuSpacing.md,
       title: Row(
         children: [
           if (showBrandMark) ...[
             Container(
-              width: 34,
-              height: 34,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: isDark ? PasuColors.darkPrimary : PasuColors.primary,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: PasuColors.accent.withValues(alpha: 0.45),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: isDark
+                      ? const [PasuColors.darkPrimary, PasuColors.secondary]
+                      : const [PasuColors.primary, PasuColors.secondary],
                 ),
+                borderRadius: BorderRadius.circular(11),
+                boxShadow: PasuShadows.soft,
               ),
               child: Icon(
                 Icons.eco_rounded,
-                size: 18,
-                color: isDark ? PasuColors.darkBackground : PasuColors.accent,
+                size: 19,
+                color: isDark ? PasuColors.darkBackground : PasuColors.surface,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 11),
           ],
           Expanded(
             child: Column(
@@ -65,16 +73,21 @@ class PasuAppBar extends StatelessWidget implements PreferredSizeWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontFamily: PasuTypography.displayFontFamily),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontFamily: PasuTypography.displayFontFamily,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.25,
+                  ),
                 ),
-                if (subtitle != null)
+                if (subtitle != null && subtitle!.isNotEmpty)
                   Text(
                     subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
                   ),
               ],
             ),
@@ -88,8 +101,7 @@ class PasuAppBar extends StatelessWidget implements PreferredSizeWidget {
             preferredSize: const Size.fromHeight(1),
             child: Divider(
               height: 1,
-              color:
-                  Theme.of(context).dividerTheme.color ?? scheme.outlineVariant,
+              color: scheme.outlineVariant.withValues(alpha: 0.7),
             ),
           ),
     );

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/pasu_spacing.dart';
 import 'pasu_badge.dart';
 
-/// MarketKy-inspired clean navigation & settings row inside grouped cards.
+/// Clean navigation & settings row inside grouped surface cards.
 class PasuMenuTile extends StatelessWidget {
   const PasuMenuTile({
     super.key,
@@ -43,18 +43,17 @@ class PasuMenuTile extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: PasuSpacing.md,
-              vertical: PasuSpacing.sm,
+              vertical: PasuSpacing.sm + 2,
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
                     color: iconBg,
-                    borderRadius: BorderRadius.circular(
-                      PasuSpacing.radiusSm + 2,
-                    ),
+                    borderRadius: BorderRadius.circular(PasuSpacing.radiusMd),
                   ),
                   child: Icon(icon, size: 20, color: iconFg),
                 ),
@@ -81,21 +80,28 @@ class PasuMenuTile extends StatelessWidget {
                 ),
                 if (badgeLabel != null && badgeLabel!.isNotEmpty) ...[
                   const SizedBox(width: PasuSpacing.xs),
-                  PasuBadge(label: badgeLabel!, tone: badgeTone, compact: true),
+                  Flexible(
+                    flex: 0,
+                    child: PasuBadge(
+                      label: badgeLabel!,
+                      tone: badgeTone,
+                      compact: true,
+                    ),
+                  ),
                 ],
                 if (onTap != null) ...[
                   const SizedBox(width: PasuSpacing.xs),
                   Icon(
                     Icons.chevron_right_rounded,
                     size: 20,
-                    color: scheme.onSurfaceVariant,
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
                   ),
                 ],
               ],
             ),
           ),
         ),
-        if (showDivider) const Divider(indent: 70),
+        if (showDivider) Divider(indent: 70, color: scheme.outlineVariant),
       ],
     );
   }

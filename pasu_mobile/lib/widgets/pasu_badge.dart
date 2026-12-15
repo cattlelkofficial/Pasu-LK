@@ -25,10 +25,12 @@ class PasuBadge extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colors = _resolveColors(context, isDark);
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 8 : 10,
-        vertical: compact ? 3 : 5,
+        horizontal: compact ? 9 : 11,
+        vertical: compact ? 4 : 5,
       ),
       decoration: BoxDecoration(
         color: colors.background,
@@ -39,7 +41,7 @@ class PasuBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: compact ? 12 : 14, color: colors.foreground),
+            Icon(icon, size: compact ? 12.5 : 14, color: colors.foreground),
             SizedBox(width: compact ? 4 : 5),
           ],
           Flexible(
@@ -89,12 +91,10 @@ class PasuBadge extends StatelessWidget {
       PasuBadgeTone.accent => (
         background: isDark ? const Color(0xFF382D1B) : PasuColors.accentSoft,
         foreground: isDark ? PasuColors.darkAccent : const Color(0xFF6B4B19),
-        border: isDark
-            ? PasuColors.darkAccent.withValues(alpha: 0.4)
-            : PasuColors.accent.withValues(alpha: 0.65),
+        border: isDark ? PasuColors.darkBorder : PasuColors.borderLight,
       ),
       PasuBadgeTone.neutral => (
-        background: scheme.surfaceContainer,
+        background: scheme.surfaceContainerLow,
         foreground: scheme.onSurfaceVariant,
         border: scheme.outlineVariant,
       ),

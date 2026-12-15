@@ -229,7 +229,7 @@ export async function uploadProfileAvatar(file: File): Promise<string> {
 }
 
 export async function sendPasswordReset(email: string) {
-  if (!supabase) throw new Error('Password recovery is unavailable until Supabase is configured.')
+  if (!supabase) throw new Error('Password recovery is unavailable right now.')
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
     redirectTo: window.location.origin + '/reset-password',
   })
@@ -237,7 +237,7 @@ export async function sendPasswordReset(email: string) {
 }
 
 export async function updatePassword(password: string) {
-  if (!supabase) throw new Error('Password updates are unavailable until Supabase is configured.')
+  if (!supabase) throw new Error('Password updates are unavailable right now.')
   if (password.length < 8) throw new Error('Use at least 8 characters for your new password.')
   const { error } = await supabase.auth.updateUser({ password })
   if (error) throw error

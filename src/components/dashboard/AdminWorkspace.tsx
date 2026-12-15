@@ -120,12 +120,12 @@ export function AdminWorkspace({ initialTab = 'overview' }: { initialTab?: Admin
                 <TabsTrigger
                   key={item.tab}
                   value={item.tab}
-                  className="flex-none gap-1.5 px-2.5 py-1.5 text-xs data-active:bg-[#214535] data-active:text-white data-active:hover:text-white"
+                  className="flex-none gap-1.5 px-2.5 py-1.5 text-xs data-active:bg-[#173F32] data-active:text-white data-active:hover:text-white"
                 >
                   {Icon && <Icon className="size-3.5" />}
                   <span>{item.shortLabel}</span>
                   {typeof count === 'number' && count > 0 && (
-                    <Badge className="ml-0.5 h-4 min-w-4 rounded-full bg-[#c8df71] px-1.5 text-[10px] font-bold text-[#17231d]">
+                    <Badge className="ml-0.5 h-4 min-w-4 rounded-full bg-[#E7EFEA] px-1.5 text-[10px] font-bold text-[#173F32]">
                       {count}
                     </Badge>
                   )}

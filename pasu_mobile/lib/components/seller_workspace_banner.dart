@@ -7,7 +7,7 @@ import '../widgets/pasu_badge.dart';
 import '../widgets/pasu_button.dart';
 
 /// Unified buyer/seller call-to-action banner giving quick access to seller tools
-/// from Home and Profile while preserving single-account readiness checks.
+/// while preserving single-account readiness checks.
 class SellerWorkspaceBanner extends StatelessWidget {
   const SellerWorkspaceBanner({
     super.key,
@@ -38,7 +38,7 @@ class SellerWorkspaceBanner extends StatelessWidget {
         ? (
             'Seller Setup Needed',
             'Complete your farming profile',
-            'Add your farm name, herd size, and primary cattle breeds to publish verified listings.',
+            'Add your farm name, herd size, and primary cattle breeds to publish listings.',
             'Set up farming profile',
             Icons.agriculture_outlined,
           )
@@ -50,64 +50,67 @@ class SellerWorkspaceBanner extends StatelessWidget {
             Icons.add_circle_outline_rounded,
           );
 
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [PasuColors.primary, PasuColors.secondary],
         ),
-        borderRadius: BorderRadius.circular(PasuSpacing.radiusLg),
-        border: Border.all(color: PasuColors.accent.withValues(alpha: 0.45)),
+        borderRadius: BorderRadius.circular(PasuSpacing.radiusLg + 2),
+        boxShadow: PasuShadows.card,
       ),
-      padding: const EdgeInsets.all(PasuSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PasuBadge(
-            label: badgeText,
-            tone: PasuBadgeTone.accent,
-            icon: Icons.workspace_premium_outlined,
-            compact: true,
-          ),
-          const SizedBox(height: PasuSpacing.sm),
-          Text(
-            headline,
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(color: Colors.white),
-          ),
-          const SizedBox(height: PasuSpacing.xxs),
-          Text(
-            body,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
-          ),
-          const SizedBox(height: PasuSpacing.md),
-          Wrap(
-            spacing: PasuSpacing.xs,
-            runSpacing: PasuSpacing.xs,
-            children: [
-              PasuButton(
-                label: ctaLabel,
-                icon: ctaIcon,
-                variant: PasuButtonVariant.accent,
-                onPressed: onPrimaryAction,
-              ),
-              if (onManageListings != null)
-                OutlinedButton.icon(
-                  onPressed: onManageListings,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.45),
-                    ),
-                  ),
-                  icon: const Icon(Icons.inventory_2_outlined, size: 18),
-                  label: const Text('Seller Hub'),
+      child: Padding(
+        padding: const EdgeInsets.all(PasuSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PasuBadge(
+              label: badgeText,
+              tone: PasuBadgeTone.accent,
+              icon: Icons.workspace_premium_outlined,
+              compact: true,
+            ),
+            const SizedBox(height: PasuSpacing.sm + 2),
+            Text(
+              headline,
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(color: Colors.white),
+            ),
+            const SizedBox(height: PasuSpacing.xxs + 2),
+            Text(
+              body,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Colors.white.withValues(alpha: 0.88)),
+            ),
+            const SizedBox(height: PasuSpacing.md + 2),
+            Wrap(
+              spacing: PasuSpacing.xs,
+              runSpacing: PasuSpacing.xs,
+              children: [
+                PasuButton(
+                  label: ctaLabel,
+                  icon: ctaIcon,
+                  variant: PasuButtonVariant.accent,
+                  onPressed: onPrimaryAction,
                 ),
-            ],
-          ),
-        ],
+                if (onManageListings != null)
+                  OutlinedButton.icon(
+                    onPressed: onManageListings,
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.08),
+                      foregroundColor: Colors.white,
+                      side: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                    label: const Text('Seller Hub'),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
