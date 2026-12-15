@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { cattle as previewCattle, type Cattle } from '../data'
+import type { Cattle } from '../data'
 
 type ListingRow = {
   id: string
@@ -113,8 +113,8 @@ export async function fetchSellerContact(cowId: string): Promise<SellerContact |
   return { name: row.full_name?.trim() || '', phone: row.phone_number.trim() }
 }
 
-export async function fetchApprovedCattle(): Promise<Cattle[] | null> {
-  if (!supabase) return null
+export async function fetchApprovedCattle(): Promise<Cattle[]> {
+  if (!supabase) return []
   const { data, error } = await supabase
     .from('cow_listings')
     .select(LISTING_COLUMNS)
@@ -125,11 +125,7 @@ export async function fetchApprovedCattle(): Promise<Cattle[] | null> {
 }
 
 export async function fetchCattleById(id: string): Promise<CattleDetail | null> {
-  if (!id) return null
-  if (!supabase) {
-    return previewCattle.find(item => item.id === id) || null
-  }
-  if (!isUUID(id)) return null
+  if (!id || !supabase || !isUUID(id)) return null
   const { data, error } = await supabase
     .from('cow_listings')
     .select(LISTING_DETAIL_COLUMNS)
@@ -163,7 +159,7 @@ export async function searchApprovedCattle(filters: {
   minAgeMonths?: number
   maxAgeMonths?: number
 }) {
-  if (!supabase) return null
+  if (!supabase) return []
   let request = supabase.from('cow_listings').select(LISTING_COLUMNS).eq('listing_status', 'approved')
   const term = filters.query ? searchPattern(filters.query) : ''
   if (term)

@@ -1,5 +1,4 @@
 import { supabase } from '../lib/supabase'
-import { cattle } from '../data'
 
 export type DashboardSummary = {
   favourites: number
@@ -158,31 +157,7 @@ export async function getMyListings(): Promise<ListingRow[]> {
 }
 
 export async function getSavedListings() {
-  if (!supabase) {
-    const favIds = getLocalFavIds()
-    return cattle
-      .filter(cow => favIds.includes(cow.id))
-      .map(cow => ({
-        id: cow.id,
-        cow_listing_id: cow.id,
-        cow_listings: {
-          id: cow.id,
-          title: cow.title,
-          breed: cow.breed,
-          gender: cow.gender,
-          estimated_age_months: cow.age * 12,
-          asking_price_lkr: cow.price,
-          daily_yield_liters: cow.dailyYield,
-          district: cow.district,
-          city: cow.city,
-          description: cow.description,
-          health_condition: cow.health,
-          vaccination_status: cow.vaccination,
-          listing_status: 'approved',
-          cow_images: cow.image ? [{ image_url: cow.image, is_primary: true, display_order: 0 }] : [],
-        },
-      }))
-  }
+  if (!supabase) return []
 
   const userId = await requireUserId()
   if (!userId) return []

@@ -39,7 +39,6 @@ import {
 } from 'lucide-react'
 import './App.css'
 import {
-  cattle,
   commonBreeds,
   districts,
   formatAge,
@@ -91,6 +90,7 @@ import { Tooltip } from './components/lightswind/tooltip'
 import { ListingSkeletonGrid, MarketPagination } from './components/MarketplaceParts'
 import { useSavedListings } from './hooks/useSavedListings'
 import { SavedListingsProvider } from './components/SavedListingsProvider'
+import { useListingsSync } from './hooks/useListingsSync'
 import { notify } from './lib/notify'
 import { formatUserError } from './lib/utils'
 
@@ -484,9 +484,11 @@ function Home() {
   const account = useAccount()
   const [search, setSearch] = useState('')
   const [selectedBreed, setSelectedBreed] = useState<string>('All')
-  const [allListings, setAllListings] = useState<Cattle[] | null>(() => (supabase ? null : cattle))
+  const [allListings, setAllListings] = useState<Cattle[] | null>(() => (supabase ? null : []))
   const [featuredError, setFeaturedError] = useState('')
   const [refreshTick, setRefreshTick] = useState(0)
+
+  useListingsSync(() => setRefreshTick(n => n + 1))
 
   useEffect(() => {
     if (!supabase) return
@@ -494,7 +496,7 @@ function Home() {
     fetchApprovedCattle()
       .then(rows => {
         if (active) {
-          setAllListings(rows ?? [])
+          setAllListings(rows)
           setFeaturedError('')
         }
       })
@@ -796,24 +798,6 @@ function numberOrUndefined(value: string) {
   return value.trim() !== '' && Number.isFinite(parsed) ? parsed : undefined
 }
 
-function matchesMarketFilters(cow: Cattle, filters: MarketFilters) {
-  const query = filters.query.trim().toLowerCase()
-  if (
-    query &&
-    !`${cow.title} ${cow.breed} ${cow.city} ${cow.district}`.toLowerCase().includes(query)
-  ) {
-    return false
-  }
-  if (filters.district && cow.district !== filters.district) return false
-  if (filters.breed && cow.breed !== filters.breed) return false
-  if (filters.gender && cow.gender !== filters.gender) return false
-  if (filters.minPrice && cow.price < Number(filters.minPrice)) return false
-  if (filters.maxPrice && cow.price > Number(filters.maxPrice)) return false
-  if (filters.minYield && cow.dailyYield < Number(filters.minYield)) return false
-  if (filters.maxAge && cow.age > Number(filters.maxAge)) return false
-  return true
-}
-
 function marketFilterChips(filters: MarketFilters) {
   const chips: { key: keyof MarketFilters; label: string }[] = []
   if (filters.query.trim()) chips.push({ key: 'query', label: `Search: ${filters.query.trim()}` })
@@ -1093,9 +1077,10 @@ function Marketplace() {
   const [prevUrlQuery, setPrevUrlQuery] = useState(urlFilters.query)
   const [draftQuery, setDraftQuery] = useState(urlFilters.query)
   const [panelOpen, setPanelOpen] = useState(false)
-  const [remoteCatalog, setRemoteCatalog] = useState<Cattle[] | null>(null)
+  const [remoteCatalog, setRemoteCatalog] = useState<Cattle[] | null>(() => (supabase ? null : []))
   const [catalogError, setCatalogError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
+  const [refreshTick, setRefreshTick] = useState(0)
   const [sort, setSort] = useState(() => searchParams.get('sort') || 'newest')
   const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get('page') || 1)))
 
@@ -1156,6 +1141,8 @@ function Marketplace() {
     setSearchParams({}, { replace: true })
   }
 
+  useListingsSync(() => setRefreshTick(n => n + 1))
+
   useEffect(() => {
     if (!supabase) return
     let active = true
@@ -1174,7 +1161,7 @@ function Marketplace() {
     })
       .then(rows => {
         if (!active) return
-        setRemoteCatalog(rows || [])
+        setRemoteCatalog(rows)
         setCatalogError('')
       })
       .catch(() => {
@@ -1188,12 +1175,9 @@ function Marketplace() {
     return () => {
       active = false
     }
-  }, [urlFilters])
+  }, [urlFilters, refreshTick])
 
-  const catalog = useMemo(
-    () => (supabase ? remoteCatalog : cattle.filter(cow => matchesMarketFilters(cow, urlFilters))),
-    [remoteCatalog, urlFilters],
-  )
+  const catalog = remoteCatalog
 
   const filtersWithDraft = useMemo(
     () => ({ ...urlFilters, query: draftQuery }),
@@ -1204,7 +1188,6 @@ function Marketplace() {
       [
         ...new Set([
           ...commonBreeds,
-          ...cattle.map(cow => cow.breed),
           ...(catalog || []).map(cow => cow.breed),
         ]),
       ].sort(),
@@ -1381,6 +1364,9 @@ function Detail() {
   const [offerBusy, setOfferBusy] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
   const [reportBusy, setReportBusy] = useState(false)
+  const [refreshTick, setRefreshTick] = useState(0)
+
+  useListingsSync(() => setRefreshTick(n => n + 1))
 
   useEffect(() => {
     let active = true
@@ -1402,7 +1388,7 @@ function Detail() {
     return () => {
       active = false
     }
-  }, [id])
+  }, [id, refreshTick])
 
   useEffect(() => {
     if (!supabase || !id) return
@@ -1417,7 +1403,7 @@ function Detail() {
     return () => {
       active = false
     }
-  }, [id, account?.id])
+  }, [id, account?.id, refreshTick])
 
   if (loading) {
     return (

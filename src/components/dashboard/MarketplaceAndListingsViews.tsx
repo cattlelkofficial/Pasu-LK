@@ -16,13 +16,13 @@ import {
   Trash2,
 } from 'lucide-react'
 import {
-  cattle,
   commonBreeds,
   districts,
   formatAge,
   formatLkr,
   type Cattle,
 } from '@/data'
+import { useListingsSync } from '@/hooks/useListingsSync'
 import { useSavedListings } from '@/hooks/useSavedListings'
 import { notify } from '@/lib/notify'
 import { formatUserError } from '@/lib/utils'
@@ -113,6 +113,9 @@ export function Listings({
   const [busyId, setBusyId] = useState('')
   const [rejectingId, setRejectingId] = useState<string | null>(null)
   const [deletingRow, setDeletingRow] = useState<(ListingRow | AdminListing) | null>(null)
+  const [syncTick, setSyncTick] = useState(0)
+
+  useListingsSync(() => setSyncTick(tick => tick + 1))
 
   useEffect(() => {
     let active = true
@@ -130,7 +133,7 @@ export function Listings({
     return () => {
       active = false
     }
-  }, [admin, statusFilter, refreshSignal])
+  }, [admin, statusFilter, refreshSignal, syncTick])
 
   const visible = (rows || []).filter(row => {
     const matchesStatus = !statusFilter || row.listing_status === statusFilter
@@ -562,6 +565,9 @@ export function Approvals({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
   const [rejecting, setRejecting] = useState<string | null>(null)
+  const [syncTick, setSyncTick] = useState(0)
+
+  useListingsSync(() => setSyncTick(tick => tick + 1))
 
   useEffect(() => {
     let active = true
@@ -580,7 +586,7 @@ export function Approvals({
     return () => {
       active = false
     }
-  }, [refreshSignal])
+  }, [refreshSignal, syncTick])
 
   const decide = async (id: string, decision: 'approved' | 'rejected', reason?: string) => {
     setBusy(id)
@@ -788,6 +794,9 @@ export function BrowseDashboard() {
   const [results, setResults] = useState<Cattle[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [syncTick, setSyncTick] = useState(0)
+
+  useListingsSync(() => setSyncTick(tick => tick + 1))
 
   useEffect(() => {
     let active = true
@@ -798,22 +807,12 @@ export function BrowseDashboard() {
     })
       .then(rows => {
         if (!active) return
-        setResults(
-          rows ||
-            cattle.filter(
-              c =>
-                (!district || c.district === district) &&
-                (!breed || c.breed === breed) &&
-                `${c.title} ${c.breed} ${c.city} ${c.district}`
-                  .toLowerCase()
-                  .includes(query.toLowerCase()),
-            ),
-        )
+        setResults(rows || [])
         setError('')
       })
       .catch(reason => {
         if (active) {
-          setError(reason instanceof Error ? reason.message : 'Cattle could not be loaded.')
+          setError(formatUserError(reason, 'Cattle could not be loaded.'))
         }
       })
       .finally(() => {
@@ -822,7 +821,7 @@ export function BrowseDashboard() {
     return () => {
       active = false
     }
-  }, [query, district, breed])
+  }, [query, district, breed, syncTick])
 
   return (
     <>
@@ -838,7 +837,7 @@ export function BrowseDashboard() {
                 setQuery(event.target.value)
               }}
               placeholder="Search breed, location or listing"
-              className="bg-[#f8f7f2] pl-9"
+              className="bg-[#F6F7F2] pl-9"
             />
           </div>
           <Select
@@ -936,10 +935,15 @@ export function SavedDashboard() {
   const [saved, setSaved] = useState<Cattle[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [syncTick, setSyncTick] = useState(0)
+
+  useListingsSync(() => setSyncTick(tick => tick + 1), 'favourites')
 
   useEffect(() => {
+    let active = true
     getSavedListings()
       .then(rows => {
+        if (!active) return
         const mapped = (rows || [])
           .map((row): Cattle | null => {
             const listing = row.cow_listings as unknown as Record<string, unknown> | null
@@ -967,12 +971,20 @@ export function SavedDashboard() {
           })
           .filter((item): item is Cattle => item !== null)
         setSaved(mapped)
+        setError('')
       })
-      .catch(reason =>
-        setError(reason instanceof Error ? reason.message : 'Saved listings could not be loaded.'),
-      )
-      .finally(() => setLoading(false))
-  }, [])
+      .catch(reason => {
+        if (active) {
+          setError(formatUserError(reason, 'Saved listings could not be loaded.'))
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [syncTick])
 
   return (
     <>

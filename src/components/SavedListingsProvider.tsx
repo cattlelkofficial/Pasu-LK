@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import { notify } from '../lib/notify'
 import { getSavedListingIds, toggleFavourite } from '../services/marketplace'
 import { SavedListingsContext } from '../hooks/useSavedListings'
+import { useListingsSync } from '../hooks/useListingsSync'
 
 export function SavedListingsProvider({ children }: { children: ReactNode }) {
   const account = useAccount()
@@ -35,6 +36,8 @@ export function SavedListingsProvider({ children }: { children: ReactNode }) {
       active = false
     }
   }, [account?.id, account?.email])
+
+  useListingsSync(refreshSaved, 'favourites')
 
   const isSaved = useCallback((listingId: string) => savedIds.has(listingId), [savedIds])
 
